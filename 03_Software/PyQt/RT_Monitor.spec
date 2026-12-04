@@ -1,6 +1,13 @@
 # PyInstaller recipe for RT_Monitor.exe. Build with:  .\build_exe.ps1
-# Output: dist\RT_Monitor\RT_Monitor.exe  (+ _internal\ with Python, Qt and probe drivers)
+# Output: 04_Release\PyQt\RT_Monitor_v<version>\RT_Monitor.exe  (+ _internal\ with Python,
+# Qt and probe drivers). The version comes from rt_monitor\__init__.py.
+import os
+import re
+
 from PyInstaller.utils.hooks import collect_all, collect_dynamic_libs, copy_metadata
+
+with open(os.path.join(SPECPATH, "rt_monitor", "__init__.py"), encoding="utf-8") as _f:
+    VERSION = re.search(r'__version__\s*=\s*"([^"]+)"', _f.read()).group(1)
 
 datas, binaries, hiddenimports = [], [], []
 
@@ -67,4 +74,4 @@ exe = EXE(
     console=False,
     upx=False,
 )
-coll = COLLECT(exe, a.binaries, a.datas, name="RT_Monitor", upx=False)
+coll = COLLECT(exe, a.binaries, a.datas, name=f"RT_Monitor_v{VERSION}", upx=False)
