@@ -7,23 +7,26 @@ MCU durdurulmaz ve resetlenmez: probe "attach" modunda bağlanır ve RAM'i SWD �
 
 ## Exe
 
-`dist\RT_Monitor\RT_Monitor.exe` Python kurulumu gerektirmez. Başka bir bilgisayara
-**`dist\RT_Monitor` klasörünün tamamını** kopyalayın, çünkü exe yanındaki `_internal` klasörüne ihtiyaç duyar.
+Hazır exe, reponun sürüm klasöründedir: `04_Release\PyQt\RT_Monitor_v<sürüm>\RT_Monitor.exe`.
+Python kurulumu gerektirmez. Başka bir bilgisayara **`RT_Monitor_v<sürüm>` klasörünün tamamını**
+kopyalayın, çünkü exe yanındaki `_internal` klasörüne ihtiyaç duyar.
 Probe sürücüleri (ST-Link USB sürücüsü, J-Link için SEGGER J-Link yazılımı) o bilgisayarda kurulu olmalıdır.
 
-Exe'yi yeniden üretmek için:
+Exe'yi yeniden üretmek için (bu klasörde):
 
 ```powershell
 .\build_exe.ps1
 ```
 
-Betik paketleri kurar, testleri çalıştırır ve PyInstaller ile `dist\RT_Monitor` klasörünü oluşturur
-(tarif `RT_Monitor.spec` dosyasında).
+Betik paketleri kurar, testleri çalıştırır ve PyInstaller ile `04_Release\PyQt\RT_Monitor_v<sürüm>`
+klasörünü oluşturur (tarif `RT_Monitor.spec` dosyasında). Sürüm numarası `rt_monitor\__init__.py`
+içindeki `__version__` değeridir. Yeni sürüm çıkarmadan önce bu değeri artırırsanız eski sürümler
+yerinde kalır, artırmazsanız aynı klasörün üzerine yazılır.
 
 Probe görünmüyorsa şu komut bir tanı raporu yazar (sürücüler, libusb, bağlı probe'lar):
 
 ```powershell
-.\dist\RT_Monitor\RT_Monitor.exe --diag rapor.txt
+..\..\04_Release\PyQt\RT_Monitor_v0.1.0\RT_Monitor.exe --diag rapor.txt
 ```
 
 ## Kaynaktan kurulum
