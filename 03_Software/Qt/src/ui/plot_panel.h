@@ -46,7 +46,11 @@ public:
     QCheckBox *autoYBox() const { return m_autoYBox; }
     QComboBox *windowCombo() const { return m_windowCombo; }
 
+protected:
+    void changeEvent(QEvent *event) override;
+
 private:
+    void retranslateUi();
     void syncControls();
     void refreshReadout();
 
@@ -60,5 +64,8 @@ private:
     QPushButton *m_clearButton;
     QTableWidget *m_readout;
     QLabel *m_delta;
+    QLabel *m_hint;
+    QLabel *m_title;
+    QLabel *m_windowLabel;
     QSplitter *m_split;
 };

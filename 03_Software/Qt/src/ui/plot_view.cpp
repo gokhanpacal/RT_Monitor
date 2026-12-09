@@ -477,9 +477,9 @@ void PlotView::paintEvent(QPaintEvent *)
     // Empty states
     QString message;
     if (m_series.isEmpty())
-        message = QStringLiteral("Grafikte gösterilecek değişken yok: tablodaki 'Grafik' kutusunu işaretleyin.");
+        message = tr("No variables to plot: tick the 'Plot' box in the table.");
     else if (m_history.empty())
-        message = QStringLiteral("Log başlatıldığında işaretli değişkenler burada çizilir.");
+        message = tr("The ticked variables are drawn here when a log starts.");
     if (!message.isEmpty()) {
         p.setPen(ink.text2);
         p.drawText(f.plot, Qt::AlignCenter | Qt::TextWordWrap, message);

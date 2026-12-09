@@ -6,13 +6,14 @@
 
 <br>
 
-![Sürüm](https://img.shields.io/badge/s%C3%BCr%C3%BCm-v0.2.0-8B5CF6?style=for-the-badge)
+![Sürüm](https://img.shields.io/badge/s%C3%BCr%C3%BCm-v0.3.0-8B5CF6?style=for-the-badge)
 ![Windows](https://img.shields.io/badge/Windows-10%2B-0078D6?style=for-the-badge&logo=windows&logoColor=white)
 ![Qt](https://img.shields.io/badge/Qt-6-41CD52?style=for-the-badge&logo=qt&logoColor=white)
 ![C++17](https://img.shields.io/badge/C%2B%2B-17-00599C?style=for-the-badge&logo=cplusplus&logoColor=white)
 <br>
 ![Probe](https://img.shields.io/badge/probe-ST--Link%20%C2%B7%20J--Link%20%C2%B7%20CMSIS--DAP-F59E0B?style=for-the-badge)
-![Kurulum](https://img.shields.io/badge/kurulum-gerekmez-22C55E?style=for-the-badge)
+![Diller](https://img.shields.io/badge/dil-11-0EA5E9?style=for-the-badge)
+![Kurulum](https://img.shields.io/badge/kurulum-setup%20ya%20da%20zip-22C55E?style=for-the-badge)
 
 ### Breakpoint yok. `printf` yok. Reset yok.
 
@@ -109,7 +110,7 @@ tema ve ayarlar bir sonraki açılışta geri gelir.
 <td valign="top">
 
 ### 🧰 Küçük ama değerli şeyler
-🌗 Beyaz / siyah tema &nbsp;·&nbsp; 🧪 `--sim` ile donanımsız deneme &nbsp;·&nbsp;
+🌍 11 arayüz dili &nbsp;·&nbsp; 🌗 Beyaz / siyah tema &nbsp;·&nbsp; 🧪 `--sim` ile donanımsız deneme &nbsp;·&nbsp;
 🩺 `--diag` ile tek komutta probe ve sürücü raporu &nbsp;·&nbsp; 🖱️ `.elf` dosyasını exe'nin üzerine sürükleyip bırakma
 
 </td>
@@ -118,14 +119,20 @@ tema ve ayarlar bir sonraki açılışta geri gelir.
 
 ## 🚀 30 saniyede ilk grafik
 
-1. **⬇️ İndirin:** [son sürümden](https://github.com/gokhanpacal/RT_Monitor/releases/latest) `RT_Monitor_v0.2.0_win64.zip` dosyasını indirip açın.
-   Kurulum yok: açılan klasördeki `RT_Monitor.exe` dosyasını çalıştırın. Exe, yanındaki Qt DLL'lerine ve alt klasörlere ihtiyaç duyar.
-   Exe imzalı olmadığı için Windows ilk açılışta SmartScreen uyarısı verebilir: **Ek bilgi → Yine de çalıştır**'a tıklayın.
+1. **⬇️ İndirin:** [son sürümden](https://github.com/gokhanpacal/RT_Monitor/releases/latest) birini seçin:
+   - `RT_Monitor_v0.3.0_setup.exe` RT Monitor'ü Başlat menüsü kısayolları ve kaldırıcısıyla kurar; tüm kullanıcılar için ya da yalnızca sizin için.
+   - `RT_Monitor_v0.3.0_win64.zip` kurulumsuz sürümdür: açın ve `RT_Monitor.exe` dosyasını çalıştırın. Exe, yanındaki Qt DLL'lerine ve alt klasörlere ihtiyaç duyar.
+
+   Dosyalar imzalı olmadığı için Windows ilk açılışta SmartScreen uyarısı verebilir: **Ek bilgi → Yine de çalıştır**'a tıklayın.
 2. **🔨 Firmware'i `-g` ile derleyin.** CubeIDE'nin Debug yapılandırması zaten böyle derler.
 3. **📂 ELF Aç…** ile `Debug/<proje>.elf` dosyasını seçin.
 4. **☑️ Değişkenleri işaretleyin.** Arama kutusuna yazın, kutuyu işaretleyin ya da çift tıklayın.
 5. **🔌 Probe'u seçin**, periyodu ayarlayın (varsayılan 10 ms, yani yaklaşık 100 Hz).
 6. **▶ Logu Başlat.** Hepsi bu kadar. 🎉
+
+> [!NOTE]
+> Arayüz ilk açılışta İngilizcedir. Sağ üstteki dil kutusundan **Türkçe**'yi ya da başka bir dili seçin; dil hemen değişir,
+> yeniden başlatmak gerekmez. Bu sayfadaki düğme adları Türkçe arayüzdeki adlardır.
 
 > [!TIP]
 > Elinizde kart yok mu? `RT_Monitor.exe --sim` listeye bir simülasyon probe'u ekler. Bu probe ELF'teki
@@ -254,7 +261,7 @@ RT_Monitor/
 │   └── stm32_workspace/
 │       └── ADC_G431KBT6/      Demo firmware (NUCLEO-G431KB + pot)
 └── 04_Release/
-    ├── Qt/RT_Monitor_v0.2.0/  ⬅️ Hazır exe, buradan başlayın
+    ├── Qt/RT_Monitor_v0.3.0/  ⬅️ Hazır exe, buradan başlayın
     └── PyQt/RT_Monitor_v0.1.0/
 ```
 
@@ -262,10 +269,10 @@ RT_Monitor/
 
 | | **Qt / C++** ⭐ | PyQt / Python |
 |---|:---:|:---:|
-| Son sürüm | **v0.2.0** | v0.1.0 |
+| Son sürüm | **v0.3.0** | v0.1.0 |
 | Canlı grafik ve imleçler | ✅ | ➖ |
 | Probe erişimi | Dahili sürücüler (WinUSB, HID, J-Link DLL) | pyOCD |
-| Sürüm klasörü boyutu | **≈ 27 MB** | ≈ 111 MB |
+| Sürüm klasörü boyutu | **≈ 28 MB** | ≈ 111 MB |
 | CSV biçimi | aynı | aynı |
 | Ayrıntılar | [03_Software/Qt](03_Software/Qt/README.md) | [03_Software/PyQt](03_Software/PyQt/README.md) |
 
@@ -279,16 +286,18 @@ cd 03_Software\Qt
 ```
 
 Betik Release derlemesi yapar, testleri (`test_core`, `test_ui`) çalıştırır, `windeployqt` ile Qt DLL'lerini
-toplar ve `04_Release\Qt\RT_Monitor_v<sürüm>` klasörünü, yanına da GitHub Release için
-`RT_Monitor_v<sürüm>_win64.zip` dosyasını üretir. Yollar, parametreler ve testler için
+toplar ve `04_Release\Qt\RT_Monitor_v<sürüm>` klasörünü üretir. Yanına GitHub Release için
+`RT_Monitor_v<sürüm>_win64.zip` dosyasını ve [Inno Setup 6](https://jrsoftware.org/isinfo.php) kuruluysa
+`RT_Monitor_v<sürüm>_setup.exe` kurulum dosyasını koyar. Yollar, parametreler ve testler için
 [03_Software/Qt/README.md](03_Software/Qt/README.md) dosyasına bakın.
 
 ## 📜 Sürümler
 
-Çalışmaya hazır zip'ler [Releases sayfasında](https://github.com/gokhanpacal/RT_Monitor/releases/latest).
+Kurulum dosyaları ve çalışmaya hazır zip'ler [Releases sayfasında](https://github.com/gokhanpacal/RT_Monitor/releases/latest).
 
 | Sürüm | Öne çıkanlar |
 |---|---|
+| **Qt v0.3.0** | 🌍 11 arayüz dili, anında değişir · 📦 Windows kurulum dosyası · 🎨 uygulama ikonu ve sürüm bilgisi |
 | **Qt v0.2.0** | 📈 Canlı grafik (8 değişkene kadar), takip / Oto Y / zoom, iki ölçüm imleci (Δ, Δt, 1/Δt), fareyle en yakın örneği okuma |
 | **Qt v0.1.0** | ⚙️ C++ / Qt 6'ya geçiş: dahili ELF / DWARF okuyucu, ST-Link, CMSIS-DAP ve J-Link sürücüleri |
 | **PyQt v0.1.0** | 🐣 İlk sürüm: PySide6 arayüzü, pyOCD ile probe erişimi, CSV loglama |

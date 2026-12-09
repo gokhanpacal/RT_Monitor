@@ -7,11 +7,18 @@
 #include "core/stlink.h"
 #include "core/win_usb.h"
 
+#include <QCoreApplication>
+
 #include <algorithm>
 
 namespace rtm {
 
 const QString SIM_ID = QStringLiteral("__sim__");
+
+QString simProbeDescription()
+{
+    return QCoreApplication::translate("Probe", "Simulation (ELF initial values)");
+}
 
 // ------------------------------------------------------------------------- WordProbe
 
@@ -21,7 +28,7 @@ QByteArray WordProbe::read(quint64 address, quint32 size)
         return QByteArray();
     const quint64 end = address + size;
     if (end > 0x100000000ull)
-        throw ProbeError(QStringLiteral("Adres 32 bit dışında."));
+        throw ProbeError(QCoreApplication::translate("Probe", "The address is outside 32 bits."));
     const quint32 start = quint32(address & ~quint64(3));
     const quint32 alignedEnd = quint32((end + 3) & ~quint64(3));
     QByteArray words(int(alignedEnd - start), 0);
@@ -61,7 +68,7 @@ QByteArray SimProbe::read(quint64 address, quint32 size)
         if (start <= address && address + size <= start + quint64(data.size()))
             return data.mid(int(address - start), int(size));
     }
-    throw ProbeError(QStringLiteral("0x%1 adresi ELF içinde yok")
+    throw ProbeError(QCoreApplication::translate("Probe", "Address 0x%1 is not in the ELF")
                          .arg(QString::number(address, 16).toUpper().rightJustified(8, QLatin1Char('0'))));
 }
 
@@ -83,17 +90,17 @@ std::vector<ProbeInfo> listProbes(bool includeSim, QStringList *warnings)
             probes.push_back(p);
     } catch (const std::exception &e) {
         if (warnings)
-            *warnings << QStringLiteral("USB probe listesi alınamadı: %1").arg(errorText(e));
+            *warnings << QCoreApplication::translate("Probe", "Could not list the USB probes: %1").arg(errorText(e));
     }
     try {
         for (auto &p : listJLinkProbes())
             probes.push_back(p);
     } catch (const std::exception &e) {
         if (warnings)
-            *warnings << QStringLiteral("J-Link listesi alınamadı: %1").arg(errorText(e));
+            *warnings << QCoreApplication::translate("Probe", "Could not list the J-Links: %1").arg(errorText(e));
     }
     if (includeSim)
-        probes.push_back({SIM_ID, QStringLiteral("Simülasyon (ELF başlangıç değerleri)")});
+        probes.push_back({SIM_ID, simProbeDescription()});
     return probes;
 }
 
@@ -110,7 +117,7 @@ std::unique_ptr<Probe> createProbe(const QString &uniqueId, const QString &targe
         return std::make_unique<CmsisDapProbe>(serial, frequencyHz);
     if (kind == QLatin1String("jlink"))
         return std::make_unique<JLinkProbe>(serial.toUInt(), target, frequencyHz);
-    throw ProbeError(QStringLiteral("Bilinmeyen probe: %1").arg(uniqueId));
+    throw ProbeError(QCoreApplication::translate("Probe", "Unknown probe: %1").arg(uniqueId));
 }
 
 } // namespace rtm

@@ -5,6 +5,7 @@
 #include <QComboBox>
 #include <QDir>
 #include <QDoubleSpinBox>
+#include <QEvent>
 #include <QFileDialog>
 #include <QGridLayout>
 #include <QHBoxLayout>
@@ -24,19 +25,14 @@ QString defaultLogDir()
 }
 
 LogPanel::LogPanel(bool includeSim, QWidget *parent)
-    : QGroupBox(QStringLiteral("Bağlantı ve Log"), parent), m_includeSim(includeSim)
+    : QGroupBox(parent), m_includeSim(includeSim)
 {
     m_probe = new QComboBox;
     m_probe->setMinimumWidth(320);
-    m_refresh = new QPushButton(QStringLiteral("Yenile"));
-    m_refresh->setToolTip(QStringLiteral("Bağlı probe'ları tekrar ara"));
+    m_refresh = new QPushButton;
     connect(m_refresh, &QPushButton::clicked, this, [this] { refreshProbes(); });
 
     m_target = new QLineEdit(QStringLiteral("cortex_m"));
-    m_target->setToolTip(QStringLiteral(
-        "Yalnızca J-Link için: cihaz adı (ör. STM32F407VG, STM32G474RE).\n"
-        "'cortex_m' genel bir Cortex-M olarak bağlanır.\n"
-        "ST-Link ve CMSIS-DAP bu alanı kullanmaz."));
 
     m_swd = new QSpinBox;
     m_swd->setRange(100, 24000);
@@ -57,9 +53,11 @@ LogPanel::LogPanel(bool includeSim, QWidget *parent)
     m_dirButton->setFixedWidth(30);
     connect(m_dirButton, &QPushButton::clicked, this, &LogPanel::chooseDir);
 
+    // Only the labels are translated: the CSV itself is the same in every language.
     m_csv = new QComboBox;
-    m_csv->addItem(QStringLiteral("Standart  ( ,  ve  . )"), int(rtm::CsvStyle::Standard));
-    m_csv->addItem(QStringLiteral("Excel TR  ( ;  ve  , )"), int(rtm::CsvStyle::ExcelTr));
+    m_csv->setSizeAdjustPolicy(QComboBox::AdjustToContents);
+    m_csv->addItem(QString(), int(rtm::CsvStyle::Standard));
+    m_csv->addItem(QString(), int(rtm::CsvStyle::ExcelTr));
 
     m_start = new QPushButton;
     m_start->setMinimumHeight(44);
@@ -69,20 +67,25 @@ LogPanel::LogPanel(bool includeSim, QWidget *parent)
     m_start->setFont(bold);
     connect(m_start, &QPushButton::clicked, this, &LogPanel::startStopClicked);
 
+    m_probeLabel = new QLabel;
+    m_targetLabel = new QLabel;
+    m_periodLabel = new QLabel;
+    m_dirLabel = new QLabel;
+
     auto *grid = new QGridLayout(this);
     auto *probeRow = new QHBoxLayout;
     probeRow->addWidget(m_probe, 1);
     probeRow->addWidget(m_refresh);
-    grid->addWidget(new QLabel(QStringLiteral("Probe:")), 0, 0);
+    grid->addWidget(m_probeLabel, 0, 0);
     grid->addLayout(probeRow, 0, 1, 1, 4);
-    grid->addWidget(new QLabel(QStringLiteral("Hedef:")), 0, 5);
+    grid->addWidget(m_targetLabel, 0, 5);
     grid->addWidget(m_target, 0, 6);
     grid->addWidget(new QLabel(QStringLiteral("SWD:")), 0, 7);
     grid->addWidget(m_swd, 0, 8);
-    grid->addWidget(new QLabel(QStringLiteral("Periyot:")), 1, 0);
+    grid->addWidget(m_periodLabel, 1, 0);
     grid->addWidget(m_period, 1, 1);
     grid->addWidget(m_rate, 1, 2);
-    grid->addWidget(new QLabel(QStringLiteral("Log klasörü:")), 1, 3, Qt::AlignRight);
+    grid->addWidget(m_dirLabel, 1, 3, Qt::AlignRight);
     grid->addWidget(m_dir, 1, 4, 1, 3);
     grid->addWidget(m_dirButton, 1, 7);
     grid->addWidget(m_csv, 1, 8);
@@ -91,8 +94,46 @@ LogPanel::LogPanel(bool includeSim, QWidget *parent)
     grid->setColumnStretch(4, 1);
     grid->setColumnMinimumWidth(9, 170);
 
+    retranslateUi();
     updateRateLabel();
     setState(false, false);
+}
+
+void LogPanel::changeEvent(QEvent *event)
+{
+    if (event->type() == QEvent::LanguageChange)
+        retranslateUi();
+    QGroupBox::changeEvent(event);
+}
+
+void LogPanel::retranslateUi()
+{
+    setTitle(tr("Connection and Log"));
+    m_refresh->setText(tr("Refresh"));
+    m_refresh->setToolTip(tr("Search for connected probes again"));
+    m_target->setToolTip(tr("J-Link only: device name (e.g. STM32F407VG, STM32G474RE).\n"
+                            "'cortex_m' connects as a generic Cortex-M.\n"
+                            "ST-Link and CMSIS-DAP do not use this field."));
+    m_probeLabel->setText(tr("Probe:"));
+    m_targetLabel->setText(tr("Target:"));
+    m_periodLabel->setText(tr("Period:"));
+    m_dirLabel->setText(tr("Log folder:"));
+    m_csv->setItemText(m_csv->findData(int(rtm::CsvStyle::Standard)), tr("Standard  ( ,  and  . )"));
+    m_csv->setItemText(m_csv->findData(int(rtm::CsvStyle::ExcelTr)), tr("Excel TR  ( ;  and  , )"));
+    m_start->setText(m_running ? tr("■  Stop Logging") : tr("▶  Start Logging"));
+    // Probe names come from the probes; only the simulation and the "none found" entries are ours.
+    for (int i = 0; i < m_probe->count(); ++i) {
+        const QString id = m_probe->itemData(i).toString();
+        if (id == rtm::SIM_ID)
+            m_probe->setItemText(i, rtm::simProbeDescription());
+        else if (id.isEmpty())
+            m_probe->setItemText(i, noProbeText());
+    }
+}
+
+QString LogPanel::noProbeText()
+{
+    return tr("No probe found — is an ST-Link / J-Link / CMSIS-DAP plugged in?");
 }
 
 QString LogPanel::probeId() const
@@ -136,7 +177,8 @@ void LogPanel::setState(bool running, bool busy)
                        static_cast<QWidget *>(m_dirButton), static_cast<QWidget *>(m_csv)})
         w->setEnabled(idle);
     m_start->setEnabled(!busy);
-    m_start->setText(running ? QStringLiteral("■  Logu Durdur") : QStringLiteral("▶  Logu Başlat"));
+    m_running = running;
+    m_start->setText(running ? tr("■  Stop Logging") : tr("▶  Start Logging"));
 }
 
 void LogPanel::setStopping()
@@ -155,7 +197,7 @@ void LogPanel::refreshProbes(const QString &preferred)
     for (const rtm::ProbeInfo &p : probes)
         m_probe->addItem(p.description, p.uniqueId);
     if (probes.empty())
-        m_probe->addItem(QStringLiteral("Probe bulunamadı — ST-Link / J-Link / CMSIS-DAP takılı mı?"), QString());
+        m_probe->addItem(noProbeText(), QString());
     const int index = previous.isEmpty() ? -1 : m_probe->findData(previous);
     if (index >= 0)
         m_probe->setCurrentIndex(index);
@@ -191,7 +233,7 @@ void LogPanel::updateRateLabel()
 
 void LogPanel::chooseDir()
 {
-    const QString folder = QFileDialog::getExistingDirectory(this, QStringLiteral("Log klasörü seç"), m_dir->text());
+    const QString folder = QFileDialog::getExistingDirectory(this, tr("Choose the log folder"), m_dir->text());
     if (!folder.isEmpty())
         m_dir->setText(QDir::toNativeSeparators(folder));
 }

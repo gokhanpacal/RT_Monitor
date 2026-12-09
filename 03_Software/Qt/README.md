@@ -8,9 +8,15 @@ Python, pyOCD ya da libusb gerekmez. ELF/DWARF okuyucu ve probe sürücüleri pr
 
 ## Exe
 
-Hazır exe, [GitHub Releases](https://github.com/gokhanpacal/RT_Monitor/releases/latest) sayfasında
-`RT_Monitor_v<sürüm>_win64.zip` olarak durur. Zip'i açın ve içindeki `RT_Monitor.exe` dosyasını çalıştırın.
-Aynı klasör repoda da vardır: `04_Release\Qt\RT_Monitor_v<sürüm>\RT_Monitor.exe`.
+Hazır sürüm [GitHub Releases](https://github.com/gokhanpacal/RT_Monitor/releases/latest) sayfasında iki biçimde durur:
+
+- `RT_Monitor_v<sürüm>_setup.exe`: kurulum dosyası. Programı `Program Files\RT Monitor` altına kurar
+  (yönetici yetkisi yoksa yalnızca o kullanıcı için `%LOCALAPPDATA%\Programs` altına), Başlat menüsüne
+  **RT Monitor** ve **RT Monitor (simulator)** kısayollarını, isteğe bağlı olarak masaüstü kısayolunu ekler.
+  Program, Windows'un Uygulamalar listesinden kaldırılabilir. Yeni sürümün kurulum dosyası eskisinin üzerine kurar.
+- `RT_Monitor_v<sürüm>_win64.zip`: kurulumsuz sürüm. Zip'i açın ve içindeki `RT_Monitor.exe` dosyasını çalıştırın.
+
+Zip'teki klasör repoda da vardır: `04_Release\Qt\RT_Monitor_v<sürüm>\RT_Monitor.exe`.
 Başka bir bilgisayara **`RT_Monitor_v<sürüm>` klasörünün tamamını** kopyalayın. Exe, yanındaki Qt
 DLL'lerine ve `platforms`, `styles`, `translations` gibi alt klasörlere ihtiyaç duyar.
 
@@ -26,14 +32,14 @@ Probe sürücüleri o bilgisayarda kurulu olmalıdır:
 Probe görünmüyorsa şu komut bir tanı raporu yazar (USB aygıtları, sürücüler, J-Link DLL'i, bağlı probe'lar):
 
 ```powershell
-..\..\04_Release\Qt\RT_Monitor_v0.2.0\RT_Monitor.exe --diag rapor.txt
+..\..\04_Release\Qt\RT_Monitor_v0.3.0\RT_Monitor.exe --diag rapor.txt
 ```
 
 ## Derleme
 
 Gerekenler: Qt 6.2 MinGW 64-bit, Qt'nin MinGW 8.1 derleyicisi, CMake ve Ninja (hepsi Qt kurulumundan gelir).
 Varsayılan yollar `C:\Qt\6.2.0\mingw81_64` ve `C:\Qt\Tools\...` şeklindedir. Farklıysa betiğe parametre
-olarak verin (`-QtDir`, `-MinGWDir`, `-CMakeDir`, `-NinjaDir`).
+olarak verin (`-QtDir`, `-MinGWDir`, `-CMakeDir`, `-NinjaDir`, kurulum dosyası için `-InnoDir`).
 
 Sürüm paketini üretmek için (bu klasörde):
 
@@ -41,11 +47,22 @@ Sürüm paketini üretmek için (bu klasörde):
 .\build_release.ps1
 ```
 
-Betik Release derlemesi yapar, testleri çalıştırır, `windeployqt` ile Qt DLL'lerini toplar ve
-`04_Release\Qt\RT_Monitor_v<sürüm>` klasörünü oluşturur. Yanına, GitHub Release'e yüklenecek
-`RT_Monitor_v<sürüm>_win64.zip` dosyasını da koyar (zip git'e eklenmez). Sürüm numarası `CMakeLists.txt` içindeki
-`project(RT_Monitor VERSION ...)` değeridir. Bu değeri artırırsanız eski sürümler yerinde kalır,
-artırmazsanız aynı klasör silinip yeniden oluşturulur.
+Betik Release derlemesi yapar, testleri çalıştırır, `windeployqt` ile Qt DLL'lerini toplar, her arayüz dili için
+Qt'nin `qtbase_<dil>.qm` çevirisini `translations` klasörüne koyar ve `04_Release\Qt\RT_Monitor_v<sürüm>`
+klasörünü oluşturur. Yanına, GitHub Release'e yüklenecek iki dosyayı da koyar (ikisi de git'e eklenmez):
+
+- `RT_Monitor_v<sürüm>_win64.zip`: o klasörün zip'i.
+- `RT_Monitor_v<sürüm>_setup.exe`: `installer\rt_monitor.iss` betiğinden üretilen kurulum dosyası. Bunun için
+  [Inno Setup 6](https://jrsoftware.org/isinfo.php) gerekir (`winget install JRSoftware.InnoSetup`). Betik
+  `ISCC.exe`'yi kendisi bulur; başka bir yerdeyse klasörü `-InnoDir` ile verin. Inno Setup yoksa bu adım bir
+  uyarıyla atlanır.
+
+Sürüm numarası `CMakeLists.txt` içindeki `project(RT_Monitor VERSION ...)` değeridir; exe'nin Özellikler >
+Ayrıntılar sekmesindeki sürüm ve kurulum dosyasının sürümü de buradan gelir. Bu değeri artırırsanız eski sürümler
+yerinde kalır, artırmazsanız aynı klasör silinip yeniden oluşturulur.
+
+Uygulama ikonu `resources\rt_monitor.svg` dosyasından çizilmiştir: exe'ye `rt_monitor.ico` (16–256 px) gömülür,
+pencere ve görev çubuğu ikonu `icon_*.png` dosyalarından gelir. İkon değişirse bu dosyaları SVG'den yeniden üretin.
 
 Qt Creator ile geliştirmek için `CMakeLists.txt` dosyasını açmanız yeterlidir.
 
@@ -61,6 +78,9 @@ RT_Monitor.exe [dosya.elf] [--sim] [--diag rapor.txt]
 - `--diag rapor.txt`: pencere açmadan tanı raporu yazar.
 
 ## Kullanım
+
+Bu belgedeki düğme ve alan adları Türkçe arayüzdeki adlardır. Arayüz ilk açılışta İngilizcedir
+(**Open ELF…**, **Start Logging**, **Plot** ...); dili değiştirmek için [Dil](#dil) bölümüne bakın.
 
 1. **ELF Aç…** ile firmware'in `.elf` dosyasını seçin (CubeIDE'de genelde `Debug/<proje>.elf`).
    Proje `-g` (debug bilgisi) ile derlenmiş olmalı.
@@ -105,8 +125,38 @@ Grafik, bellekte yaklaşık 10 milyon değer tutar (değişken sayısına bölü
 
 Sağ üstten **Beyaz tema** ya da **Siyah tema** seçilebilir.
 
-Son açılan ELF, seçili değişkenler, tema ve ayarlar bir sonraki açılışta geri yüklenir. Bu ayarlar
+Son açılan ELF, seçili değişkenler, tema, dil ve ayarlar bir sonraki açılışta geri yüklenir. Bu ayarlar
 PyQt sürümünün ayarlarından ayrı tutulur (`HKCU\Software\RT_Monitor\RT_Monitor_Qt`).
+
+## Dil
+
+Arayüz dili sağ üstteki, tema kutusunun yanındaki dil kutusundan seçilir: English, Deutsch, Español,
+Français, Italiano, Português (Brasil), Türkçe, Русский, 简体中文, 日本語 ve 한국어. Her dil kendi adıyla
+listelenir, böylece hangi dil seçili olursa olsun bulunabilir.
+
+- İlk açılışta arayüz İngilizcedir; Windows'un dili dikkate alınmaz.
+- Seçim hemen uygulanır, programı yeniden başlatmak gerekmez. Seçilen dil ayarlarda (`language`) saklanır
+  ve bir sonraki açılışta geri yüklenir.
+- Qt'nin kendi metinleri de (onay pencerelerindeki Evet/Hayır/İptal düğmeleri, `--help`) seçilen dili izler.
+  Bunlar exe'nin yanındaki `translations` klasöründeki `qtbase_<dil>.qm` dosyalarından gelir.
+  `--diag` raporu da kayıtlı dilde yazılır.
+- Dil yalnızca ekrandaki metinleri değiştirir. CSV dosyası her dilde aynıdır: sütun adları, `time_s` sütunu,
+  `rtlog_YYYYMMDD_HHMMSS.csv` dosya adı, ayraçlar ve ondalık işaretleri değişmez. Yalnızca iki biçim
+  seçeneğinin adı çevrilir.
+- Probe'dan gelen hata mesajları, oluştukları andaki dilde kalır.
+
+Koddaki metinler İngilizcedir. Çeviriler `translations/rt_monitor_<dil>.ts` dosyalarındadır (Qt Linguist ile
+düzenlenir) ve derlemede `.qm` olarak exe'nin içine gömülür. Koddaki bir metni değiştirdikten ya da yeni bir
+metin ekledikten sonra `.ts` dosyalarını şu komutla güncelleyin, ardından eksik çevirileri Qt Linguist'te
+tamamlayın:
+
+```powershell
+cmake --build build --target update_translations
+```
+
+Yeni bir dil eklemek için `CMakeLists.txt` içindeki `RTM_TS_FILES` listesine `translations/rt_monitor_<kod>.ts`
+dosyasını, `src/ui/language.cpp` içindeki listeye de dil kodunu ve dilin kendi adını ekleyin, sonra yukarıdaki
+komutu çalıştırın.
 
 ## CSV biçimi
 
@@ -141,7 +191,9 @@ $env:QT_QPA_PLATFORM = "offscreen"; ctest --test-dir build --output-on-failure
   CSV sayı biçimleri, örnekleyici, grafik geçmişi ve probe hata durumları.
 - `test_ui`: pencereyi ekransız açar, değişken seçer, simülasyon probe'u ile log alır, grafik seçimini
   ve imleç okumalarını, yakınlaştırmayı ve fareyle imleç taşımayı dener, temayı değiştirir ve ayarların
-  geri yüklendiğini denetler.
+  geri yüklendiğini denetler. Ayrıca varsayılan dilin İngilizce olduğunu, her dile geçilebildiğini,
+  Türkçe ve Almanca etiketleri, Qt'nin kendi düğmelerini ve seçilen dilin yeniden açılışta geri geldiğini
+  denetler. `RTM_SCREENSHOT_LANG=<klasör>` verilirse pencerenin her dildeki görüntüsünü kaydeder.
 
 Testler `tests/fixtures/sample.c` dosyasından derlenmiş iki ELF kullanır (GCC 7 / DWARF 4 ve GCC 14 / DWARF 5).
 `*.expected.txt` dosyaları PyQt sürümünün bu ELF'lerden çıkardığı değişken listesidir.
@@ -168,6 +220,10 @@ Testler `tests/fixtures/sample.c` dosyasından derlenmiş iki ELF kullanır (GCC
 | `ui/plot_panel.*` | Alt panel: grafik, görünüm düğmeleri ve imleç tablosu |
 | `ui/log_panel.*` | Alt panel: probe, periyot, log klasörü, başlat/durdur |
 | `ui/theme.*` | Beyaz / siyah tema |
+| `ui/language.*` | Arayüz dilleri ve çevirilerin yüklenmesi |
 | `src/main.cpp` | Giriş noktası |
+| `translations/` | Çeviri dosyaları (`rt_monitor_<dil>.ts`) |
+| `resources/` | Uygulama ikonu (SVG kaynağı, `.ico`, PNG'ler) ve exe'nin Windows kaynakları (ikon, sürüm bilgisi) |
+| `installer/` | Inno Setup kurulum betiği (`rt_monitor.iss`) |
 | `tests/` | Testler, `elfdump` ve test ELF'leri |
-| `build_release.ps1` | Sürüm paketi üretimi |
+| `build_release.ps1` | Sürüm paketi üretimi (klasör, zip, kurulum dosyası) |

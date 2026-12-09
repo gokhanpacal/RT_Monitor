@@ -2,6 +2,7 @@
 
 #include "core/error.h"
 
+#include <QCoreApplication>
 #include <QStringList>
 #include <QUuid>
 
@@ -123,7 +124,9 @@ QString windowsErrorText(unsigned long code)
     QString text = n && buf ? QString::fromWCharArray(buf, int(n)).trimmed() : QString();
     if (buf)
         LocalFree(buf);
-    return QStringLiteral("%1 (kod %2)").arg(text.isEmpty() ? QStringLiteral("Windows hatası") : text).arg(code);
+    return QCoreApplication::translate("Probe", "%1 (code %2)")
+        .arg(text.isEmpty() ? QCoreApplication::translate("Probe", "Windows error") : text)
+        .arg(code);
 }
 
 std::vector<UsbDevice> enumerateUsbDevices()
@@ -187,11 +190,11 @@ std::vector<UsbDevice> enumerateUsbDevices()
 void WinUsbDevice::fail(const char *what, unsigned long code) const
 {
     if (code == ERROR_SEM_TIMEOUT)
-        throw ProbeError(QStringLiteral("Probe yanıt vermiyor (USB zaman aşımı)."));
+        throw ProbeError(QCoreApplication::translate("Probe", "The probe does not respond (USB timeout)."));
     if (code == ERROR_DEVICE_NOT_CONNECTED || code == ERROR_BAD_COMMAND || code == ERROR_GEN_FAILURE
         || code == ERROR_FILE_NOT_FOUND || code == ERROR_NO_SUCH_DEVICE)
-        throw ProbeError(QStringLiteral("Probe bağlantısı koptu (USB). %1").arg(windowsErrorText(code)));
-    throw ProbeError(QStringLiteral("USB %1 hatası: %2").arg(QLatin1String(what), windowsErrorText(code)));
+        throw ProbeError(QCoreApplication::translate("Probe", "The probe was disconnected (USB). %1").arg(windowsErrorText(code)));
+    throw ProbeError(QCoreApplication::translate("Probe", what).arg(windowsErrorText(code)));
 }
 
 void WinUsbDevice::open(const QString &path, unsigned long timeoutMs)
@@ -203,15 +206,16 @@ void WinUsbDevice::open(const QString &path, unsigned long timeoutMs)
     if (file == INVALID_HANDLE_VALUE) {
         const DWORD code = GetLastError();
         if (code == ERROR_ACCESS_DENIED || code == ERROR_SHARING_VIOLATION)
-            throw ProbeError(QStringLiteral("Probe başka bir program tarafından kullanılıyor. "
-                                            "CubeIDE debug oturumunu ya da probe kullanan diğer programları kapatın."));
-        throw ProbeError(QStringLiteral("Probe açılamadı: %1").arg(windowsErrorText(code)));
+            throw ProbeError(QCoreApplication::translate("Probe", "The probe is in use by another program. Close the "
+                                                                  "CubeIDE debug session or other programs that use "
+                                                                  "the probe."));
+        throw ProbeError(QCoreApplication::translate("Probe", "Could not open the probe: %1").arg(windowsErrorText(code)));
     }
     WINUSB_INTERFACE_HANDLE usb = nullptr;
     if (!WinUsb_Initialize(file, &usb)) {
         const DWORD code = GetLastError();
         CloseHandle(file);
-        throw ProbeError(QStringLiteral("WinUSB başlatılamadı: %1").arg(windowsErrorText(code)));
+        throw ProbeError(QCoreApplication::translate("Probe", "Could not start WinUSB: %1").arg(windowsErrorText(code)));
     }
     m_file = file;
     m_usb = usb;
@@ -247,7 +251,7 @@ void WinUsbDevice::choosePipes(quint8 preferredIn)
     }
     if (m_out == 0 || m_in == 0) {
         close();
-        throw ProbeError(QStringLiteral("Probe'un USB uç noktaları bulunamadı."));
+        throw ProbeError(QCoreApplication::translate("Probe", "The probe's USB endpoints were not found."));
     }
 }
 
@@ -266,21 +270,21 @@ void WinUsbDevice::close()
 void WinUsbDevice::write(const void *data, int size)
 {
     if (!m_usb)
-        throw ProbeError(QStringLiteral("Probe açık değil."));
+        throw ProbeError(QCoreApplication::translate("Probe", "The probe is not open."));
     ULONG done = 0;
     if (!WinUsb_WritePipe(m_usb, m_out, static_cast<PUCHAR>(const_cast<void *>(data)), ULONG(size), &done, nullptr))
-        fail("yazma", GetLastError());
+        fail(QT_TRANSLATE_NOOP("Probe", "USB write error: %1"), GetLastError());
     if (int(done) != size)
-        throw ProbeError(QStringLiteral("USB yazma eksik kaldı (%1/%2 bayt).").arg(done).arg(size));
+        throw ProbeError(QCoreApplication::translate("Probe", "Incomplete USB write (%1/%2 bytes).").arg(done).arg(size));
 }
 
 int WinUsbDevice::read(void *data, int size)
 {
     if (!m_usb)
-        throw ProbeError(QStringLiteral("Probe açık değil."));
+        throw ProbeError(QCoreApplication::translate("Probe", "The probe is not open."));
     ULONG done = 0;
     if (!WinUsb_ReadPipe(m_usb, m_in, static_cast<PUCHAR>(data), ULONG(size), &done, nullptr))
-        fail("okuma", GetLastError());
+        fail(QT_TRANSLATE_NOOP("Probe", "USB read error: %1"), GetLastError());
     return int(done);
 }
 
@@ -291,7 +295,9 @@ void WinUsbDevice::readExact(void *data, int size)
     while (got < size) {
         const int n = read(p + got, size - got);
         if (n <= 0)
-            throw ProbeError(QStringLiteral("Probe'dan eksik yanıt geldi (%1/%2 bayt).").arg(got).arg(size));
+            throw ProbeError(QCoreApplication::translate("Probe", "Incomplete response from the probe (%1/%2 bytes).")
+                                 .arg(got)
+                                 .arg(size));
         got += n;
     }
 }

@@ -2,6 +2,7 @@
 
 #include "core/error.h"
 
+#include <QCoreApplication>
 #include <QFile>
 #include <QFileInfo>
 #include <QtEndian>
@@ -25,7 +26,7 @@ quint64 rd64(const QByteArray &d, quint64 off)
 
 [[noreturn]] void corrupt()
 {
-    throw ElfError(QStringLiteral("ELF dosyası bozuk ya da eksik."));
+    throw ElfError(QCoreApplication::translate("Elf", "The ELF file is corrupt or incomplete."));
 }
 
 } // namespace
@@ -37,17 +38,17 @@ void ElfFile::load(const QString &path)
 
     QFile file(path);
     if (!file.open(QIODevice::ReadOnly))
-        throw ElfError(QStringLiteral("Dosya açılamadı: %1\n%2").arg(path, file.errorString()));
+        throw ElfError(QCoreApplication::translate("Elf", "Could not open the file: %1\n%2").arg(path, file.errorString()));
     m_data = file.readAll();
     const QByteArray &d = m_data;
 
     if (d.size() < 16 || d[0] != 0x7F || d[1] != 'E' || d[2] != 'L' || d[3] != 'F')
-        throw ElfError(QStringLiteral("Bu bir ELF dosyası değil: %1").arg(QFileInfo(path).fileName()));
+        throw ElfError(QCoreApplication::translate("Elf", "This is not an ELF file: %1").arg(QFileInfo(path).fileName()));
     const int cls = d[4];
     if (cls != 1 && cls != 2)
-        throw ElfError(QStringLiteral("Tanınmayan ELF sınıfı."));
+        throw ElfError(QCoreApplication::translate("Elf", "Unknown ELF class."));
     if (d[5] != 1)
-        throw ElfError(QStringLiteral("Big-endian ELF dosyaları desteklenmiyor."));
+        throw ElfError(QCoreApplication::translate("Elf", "Big-endian ELF files are not supported."));
     m_is64 = cls == 2;
 
     const quint64 headerSize = m_is64 ? 64 : 52;
@@ -148,13 +149,13 @@ QByteArray ElfFile::sectionData(const ElfSection &s) const
     const quint32 type = rd32(raw, 0);
     const quint64 size = m_is64 ? rd64(raw, 8) : rd32(raw, 4);
     if (type != 1 /* ELFCOMPRESS_ZLIB */ || size > 0x7FFFFFFF)
-        throw ElfError(QStringLiteral("Desteklenmeyen sıkıştırılmış bölüm: %1").arg(s.name));
+        throw ElfError(QCoreApplication::translate("Elf", "Unsupported compressed section: %1").arg(s.name));
     QByteArray stream(4, Qt::Uninitialized);
     qToBigEndian<quint32>(quint32(size), stream.data()); // qUncompress wants the size first
     stream.append(raw.constData() + chdrSize, raw.size() - chdrSize);
     QByteArray out = qUncompress(stream);
     if (quint64(out.size()) != size)
-        throw ElfError(QStringLiteral("Sıkıştırılmış bölüm açılamadı: %1").arg(s.name));
+        throw ElfError(QCoreApplication::translate("Elf", "Could not decompress the section: %1").arg(s.name));
     return out;
 }
 

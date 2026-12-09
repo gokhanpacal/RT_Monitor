@@ -1,0 +1,33 @@
+// Windows resources of RT_Monitor.exe: the icon Explorer, the taskbar and shortcuts show, and the
+// version shown in the file's Properties > Details. CMake fills in the version (configure_file).
+#include <windows.h>
+
+IDI_ICON1 ICON "@RTM_ICON_PATH@"
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION     @PROJECT_VERSION_MAJOR@,@PROJECT_VERSION_MINOR@,@PROJECT_VERSION_PATCH@,0
+PRODUCTVERSION  @PROJECT_VERSION_MAJOR@,@PROJECT_VERSION_MINOR@,@PROJECT_VERSION_PATCH@,0
+FILEFLAGSMASK   0x3fL
+FILEFLAGS       0x0L
+FILEOS          VOS_NT_WINDOWS32
+FILETYPE        VFT_APP
+FILESUBTYPE     VFT2_UNKNOWN
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "CompanyName",      "Gokhan PACAL"
+            VALUE "FileDescription",  "RT Monitor"
+            VALUE "FileVersion",      "@PROJECT_VERSION@"
+            VALUE "InternalName",     "RT_Monitor"
+            VALUE "OriginalFilename", "RT_Monitor.exe"
+            VALUE "ProductName",      "RT Monitor"
+            VALUE "ProductVersion",   "@PROJECT_VERSION@"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0409, 1200
+    END
+END

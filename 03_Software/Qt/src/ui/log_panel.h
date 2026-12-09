@@ -40,6 +40,10 @@ public:
     QComboBox *probeCombo() const { return m_probe; }
     QPushButton *startButton() const { return m_start; }
     QDoubleSpinBox *periodSpin() const { return m_period; }
+    QComboBox *csvCombo() const { return m_csv; }
+
+protected:
+    void changeEvent(QEvent *event) override;
 
 signals:
     void startStopClicked();
@@ -47,10 +51,13 @@ signals:
     void probeWarnings(const QStringList &warnings);
 
 private:
+    void retranslateUi();
+    static QString noProbeText();
     void updateRateLabel();
     void chooseDir();
 
     bool m_includeSim;
+    bool m_running = false;
     QComboBox *m_probe;
     QPushButton *m_refresh;
     QLineEdit *m_target;
@@ -61,4 +68,8 @@ private:
     QPushButton *m_dirButton;
     QComboBox *m_csv;
     QPushButton *m_start;
+    QLabel *m_probeLabel;
+    QLabel *m_targetLabel;
+    QLabel *m_periodLabel;
+    QLabel *m_dirLabel;
 };

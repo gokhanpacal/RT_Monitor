@@ -1,5 +1,6 @@
 #include "ui/watch_table.h"
 
+#include <QEvent>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QLabel>
@@ -21,9 +22,6 @@ WatchTable::WatchTable(QWidget *parent) : QWidget(parent)
     m_label = new QLabel;
 
     m_table = new QTableWidget(0, ColumnCount);
-    m_table->setHorizontalHeaderLabels({QStringLiteral("Grafik"), QStringLiteral("Değişken"), QStringLiteral("Tip"),
-                                        QStringLiteral("Adres"), QStringLiteral("Değer")});
-    m_table->horizontalHeaderItem(ColPlot)->setToolTip(QStringLiteral("İşaretli değişkenler aşağıdaki grafikte çizilir"));
     m_table->setEditTriggers(QAbstractItemView::NoEditTriggers);
     m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_table->verticalHeader()->setVisible(false);
@@ -44,9 +42,9 @@ WatchTable::WatchTable(QWidget *parent) : QWidget(parent)
     });
 
     auto *buttons = new QHBoxLayout;
-    m_btnRemove = new QPushButton(QStringLiteral("Seçileni Kaldır"));
+    m_btnRemove = new QPushButton;
     connect(m_btnRemove, &QPushButton::clicked, this, &WatchTable::removeSelected);
-    m_btnClear = new QPushButton(QStringLiteral("Tümünü Kaldır"));
+    m_btnClear = new QPushButton;
     connect(m_btnClear, &QPushButton::clicked, this, [this] { emit removeRequested(m_paths); });
     buttons->addWidget(m_btnRemove);
     buttons->addWidget(m_btnClear);
@@ -56,6 +54,27 @@ WatchTable::WatchTable(QWidget *parent) : QWidget(parent)
     layout->addWidget(m_table, 1);
     layout->addLayout(buttons);
     setLeaves({});
+    retranslateUi();
+}
+
+void WatchTable::changeEvent(QEvent *event)
+{
+    if (event->type() == QEvent::LanguageChange)
+        retranslateUi();
+    QWidget::changeEvent(event);
+}
+
+void WatchTable::retranslateUi()
+{
+    m_table->setHorizontalHeaderLabels({tr("Plot"), tr("Variable"), tr("Type"), tr("Address"), tr("Value")});
+    m_table->horizontalHeaderItem(ColPlot)->setToolTip(tr("Ticked variables are drawn on the plot below"));
+    m_btnRemove->setText(tr("Remove Selected"));
+    m_btnClear->setText(tr("Remove All"));
+    m_label->setText(tr("<b>Logged variables</b> (%1)").arg(m_paths.size()));
+    const QString plotTip = tr("Show on plot");
+    for (int row = 0; row < m_table->rowCount(); ++row)
+        if (QTableWidgetItem *item = m_table->item(row, ColPlot))
+            item->setToolTip(plotTip);
 }
 
 void WatchTable::setLeaves(const std::vector<rtm::Leaf> &leaves)
@@ -73,7 +92,7 @@ void WatchTable::setLeaves(const std::vector<rtm::Leaf> &leaves)
         auto *plot = new QTableWidgetItem;
         plot->setFlags(Qt::ItemIsUserCheckable | Qt::ItemIsEnabled | Qt::ItemIsSelectable);
         plot->setCheckState(Qt::Unchecked);
-        plot->setToolTip(QStringLiteral("Grafikte göster"));
+        plot->setToolTip(tr("Show on plot"));
         m_table->setItem(row, ColPlot, plot);
         m_table->setItem(row, ColName, new QTableWidgetItem(leaf.path));
         m_table->setItem(row, ColType, new QTableWidgetItem(leaf.typeName));
@@ -81,7 +100,7 @@ void WatchTable::setLeaves(const std::vector<rtm::Leaf> &leaves)
             QStringLiteral("0x") + QString::number(leaf.address, 16).toUpper().rightJustified(8, QLatin1Char('0'))));
         m_table->setItem(row, ColValue, value);
     }
-    m_label->setText(QStringLiteral("<b>Loglanacak değişkenler</b> (%1)").arg(leaves.size()));
+    m_label->setText(tr("<b>Logged variables</b> (%1)").arg(leaves.size()));
     m_updating = false;
 }
 

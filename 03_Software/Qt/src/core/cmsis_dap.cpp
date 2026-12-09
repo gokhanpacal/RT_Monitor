@@ -2,6 +2,7 @@
 
 #include "core/error.h"
 
+#include <QCoreApplication>
 #include <QtEndian>
 
 #include <algorithm>
@@ -102,10 +103,10 @@ std::vector<HidDap> enumerateHidDaps()
 QString ackText(int ack)
 {
     switch (ack) {
-    case 2: return QStringLiteral("hedef meşgul (WAIT)");
-    case 4: return QStringLiteral("erişim hatası (FAULT)");
-    case 7: return QStringLiteral("hedef yanıt vermiyor (NO ACK)");
-    default: return QStringLiteral("SWD yanıtı %1").arg(ack);
+    case 2: return QCoreApplication::translate("Probe", "target busy (WAIT)");
+    case 4: return QCoreApplication::translate("Probe", "access error (FAULT)");
+    case 7: return QCoreApplication::translate("Probe", "no response from the target (NO ACK)");
+    default: return QCoreApplication::translate("Probe", "SWD response %1").arg(ack);
     }
 }
 
@@ -155,7 +156,8 @@ public:
                                FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, FILE_FLAG_OVERLAPPED,
                                nullptr);
         if (m_handle == INVALID_HANDLE_VALUE)
-            throw ProbeError(QStringLiteral("CMSIS-DAP açılamadı: %1").arg(usb::windowsErrorText(GetLastError())));
+            throw ProbeError(QCoreApplication::translate("Probe", "Could not open the CMSIS-DAP: %1")
+                                 .arg(usb::windowsErrorText(GetLastError())));
         PHIDP_PREPARSED_DATA preparsed = nullptr;
         HIDP_CAPS caps{};
         if (HidD_GetPreparsedData(m_handle, &preparsed)) {
@@ -201,16 +203,16 @@ private:
         if (!ok) {
             const DWORD code = GetLastError();
             if (code != ERROR_IO_PENDING)
-                throw ProbeError(QStringLiteral("CMSIS-DAP (HID) %1 hatası: %2")
-                                     .arg(writing ? QStringLiteral("yazma") : QStringLiteral("okuma"),
-                                          usb::windowsErrorText(code)));
+                throw ProbeError((writing ? QCoreApplication::translate("Probe", "CMSIS-DAP (HID) write error: %1")
+                                          : QCoreApplication::translate("Probe", "CMSIS-DAP (HID) read error: %1"))
+                                     .arg(usb::windowsErrorText(code)));
             if (WaitForSingleObject(m_event, 1000) != WAIT_OBJECT_0) {
                 CancelIo(m_handle);
                 GetOverlappedResult(m_handle, &ov, &done, TRUE);
-                throw ProbeError(QStringLiteral("Probe yanıt vermiyor (USB zaman aşımı)."));
+                throw ProbeError(QCoreApplication::translate("Probe", "The probe does not respond (USB timeout)."));
             }
             if (!GetOverlappedResult(m_handle, &ov, &done, FALSE))
-                throw ProbeError(QStringLiteral("Probe bağlantısı koptu (USB). %1")
+                throw ProbeError(QCoreApplication::translate("Probe", "The probe was disconnected (USB). %1")
                                      .arg(usb::windowsErrorText(GetLastError())));
         }
         return int(done);
@@ -260,7 +262,7 @@ QByteArray CmsisDapProbe::exchange(const QByteArray &request)
     m_transport->write(request);
     const QByteArray response = m_transport->read();
     if (response.isEmpty() || response[0] != request[0])
-        throw ProbeError(QStringLiteral("CMSIS-DAP beklenmeyen yanıt verdi (komut 0x%1).")
+        throw ProbeError(QCoreApplication::translate("Probe", "Unexpected CMSIS-DAP response (command 0x%1).")
                              .arg(quint8(request[0]), 2, 16, QLatin1Char('0')));
     return response;
 }
@@ -294,18 +296,19 @@ std::vector<quint32> CmsisDapProbe::transfer(const std::vector<Op> &ops)
     }
     const QByteArray r = exchange(req);
     if (r.size() < 3)
-        throw ProbeError(QStringLiteral("CMSIS-DAP yanıtı eksik."));
+        throw ProbeError(QCoreApplication::translate("Probe", "Incomplete CMSIS-DAP response."));
     const int count = quint8(r[1]);
     const int response = quint8(r[2]);
     const int ack = response & 0x07;
     if (count != int(ops.size()) || ack != 1 || (response & 0x08)) {
         if (ack == 4)
             clearErrors();
-        throw ProbeError((response & 0x08) ? QStringLiteral("SWD protokol hatası.")
-                                           : QStringLiteral("SWD erişimi başarısız: %1.").arg(ackText(ack)));
+        throw ProbeError((response & 0x08)
+                             ? QCoreApplication::translate("Probe", "SWD protocol error.")
+                             : QCoreApplication::translate("Probe", "SWD access failed: %1.").arg(ackText(ack)));
     }
     if (r.size() < 3 + reads * 4)
-        throw ProbeError(QStringLiteral("CMSIS-DAP yanıtı eksik."));
+        throw ProbeError(QCoreApplication::translate("Probe", "Incomplete CMSIS-DAP response."));
     std::vector<quint32> values(static_cast<size_t>(reads));
     for (int i = 0; i < reads; ++i)
         values[size_t(i)] = qFromLittleEndian<quint32>(r.constData() + 3 + 4 * i);
@@ -345,7 +348,8 @@ void CmsisDapProbe::open()
         }
     }
     if (!m_transport)
-        throw ProbeError(QStringLiteral("CMSIS-DAP probe bulunamadı (%1). Bağlı mı?").arg(m_serial));
+        throw ProbeError(QCoreApplication::translate("Probe", "CMSIS-DAP probe not found (%1). Is it connected?")
+                             .arg(m_serial));
 
     try {
         const QByteArray size = info(INFO_PACKET_SIZE);
@@ -356,7 +360,7 @@ void CmsisDapProbe::open()
 
         QByteArray r = exchange(QByteArray::fromRawData("\x02\x01", 2)); // DAP_Connect, SWD
         if (r.size() < 2 || r[1] != 1)
-            throw ProbeError(QStringLiteral("CMSIS-DAP SWD moduna geçemedi."));
+            throw ProbeError(QCoreApplication::translate("Probe", "The CMSIS-DAP could not switch to SWD mode."));
         m_connected = true;
 
         QByteArray clock(5, 0);
@@ -377,8 +381,9 @@ void CmsisDapProbe::open()
         try {
             transfer({{DP_R_IDCODE, 0}});
         } catch (const ProbeError &e) {
-            throw ProbeError(QStringLiteral("Hedef MCU'ya SWD ile bağlanılamadı (%1) Kabloyu, hedefin beslemesini "
-                                            "ve SWDIO/SWCLK/GND bağlantılarını kontrol edin.")
+            throw ProbeError(QCoreApplication::translate("Probe", "Could not connect to the target MCU over SWD (%1). "
+                                                                  "Check the cable, the target's power supply and "
+                                                                  "the SWDIO/SWCLK/GND connections.")
                                  .arg(e.message()));
         }
         transfer({{DP_W_ABORT, ABORT_CLEAR_ALL}, {DP_W_SELECT, 0}, {DP_W_CTRL_STAT, POWER_UP_REQ}});
@@ -389,7 +394,7 @@ void CmsisDapProbe::open()
                 Sleep(1);
         }
         if (!powered)
-            throw ProbeError(QStringLiteral("Hedefin debug birimi açılamadı (power-up)."));
+            throw ProbeError(QCoreApplication::translate("Probe", "Could not power up the target's debug unit."));
         transfer({{AP_W_CSW, CSW_VALUE}});
     } catch (...) {
         close();

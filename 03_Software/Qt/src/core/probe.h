@@ -17,6 +17,8 @@
 namespace rtm {
 
 extern const QString SIM_ID;
+// Name of the simulated probe in the probe list, in the current UI language.
+QString simProbeDescription();
 
 struct ProbeInfo {
     QString uniqueId; // "stlink:<serial>", "cmsisdap:<serial>", "jlink:<serial>" or SIM_ID
