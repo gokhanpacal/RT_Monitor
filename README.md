@@ -1,204 +1,208 @@
 <div align="center">
 
-<img src="01_Documents/images/banner.svg" alt="RT Monitor: çalışan MCU'nun değişkenlerini canlı izleyin" width="100%">
+**🇬🇧 English** &nbsp;|&nbsp; [🇹🇷 Türkçe](README.tr.md)
+
+<img src="01_Documents/images/banner.svg" alt="RT Monitor: watch a running MCU's variables live" width="100%">
 
 <br>
 
-![Sürüm](https://img.shields.io/badge/s%C3%BCr%C3%BCm-v0.2.0-8B5CF6?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-v0.2.0-8B5CF6?style=for-the-badge)
 ![Windows](https://img.shields.io/badge/Windows-10%2B-0078D6?style=for-the-badge&logo=windows&logoColor=white)
 ![Qt](https://img.shields.io/badge/Qt-6-41CD52?style=for-the-badge&logo=qt&logoColor=white)
 ![C++17](https://img.shields.io/badge/C%2B%2B-17-00599C?style=for-the-badge&logo=cplusplus&logoColor=white)
 <br>
-![Probe](https://img.shields.io/badge/probe-ST--Link%20%C2%B7%20J--Link%20%C2%B7%20CMSIS--DAP-F59E0B?style=for-the-badge)
-![Kurulum](https://img.shields.io/badge/kurulum-gerekmez-22C55E?style=for-the-badge)
+![Probes](https://img.shields.io/badge/probes-ST--Link%20%C2%B7%20J--Link%20%C2%B7%20CMSIS--DAP-F59E0B?style=for-the-badge)
+![Install](https://img.shields.io/badge/install-not%20required-22C55E?style=for-the-badge)
 
-### Breakpoint yok. `printf` yok. Reset yok.
+### No breakpoints. No `printf`. No reset.
 
-**`.elf` dosyasını aç → değişkenleri işaretle → ▶ Logu Başlat.**<br>
-Firmware'iniz tam hızda koşarken RAM'deki değerler SWD üzerinden akar: tabloya, grafiğe ve CSV'ye.
+**Open the `.elf` → tick your variables → ▶ Start Logging.**<br>
+While your firmware runs at full speed, its RAM streams over SWD into a live table, a plot and a CSV file.
 
-[**⬇️ İndir**](04_Release/Qt/RT_Monitor_v0.2.0) &nbsp;·&nbsp;
-[**🚀 Hızlı başlangıç**](#-30-saniyede-ilk-grafik) &nbsp;·&nbsp;
-[**✨ Özellikler**](#-özellikler) &nbsp;·&nbsp;
-[**🧠 Nasıl çalışır?**](#-nasıl-çalışır)
+[**⬇️ Download**](04_Release/Qt/RT_Monitor_v0.2.0) &nbsp;·&nbsp;
+[**🚀 Quick start**](#-your-first-plot-in-30-seconds) &nbsp;·&nbsp;
+[**✨ Features**](#-features) &nbsp;·&nbsp;
+[**🧠 How it works**](#-how-it-works)
 
 </div>
 
 <br>
 
 <p align="center">
-  <img src="01_Documents/images/rt_monitor_demo.gif" alt="RT Monitor, NUCLEO-G431KB üzerindeki potansiyometrenin gerilimini canlı çiziyor" width="100%">
+  <img src="01_Documents/images/rt_monitor_demo.gif" alt="RT Monitor plotting the voltage of a potentiometer on a NUCLEO-G431KB live" width="100%">
   <br>
-  <sub>🎥 <b>Gerçek kayıt, simülasyon değil.</b> NUCLEO-G431KB'deki potansiyometre elle çevriliyor, <code>pot_mv</code> STLINK-V3E üzerinden 100 Hz'de okunuyor.
-  Eğrideki basamaklar firmware'in değeri 100 ms'de bir güncellemesinden geliyor.</sub>
+  <sub>🎥 <b>A real recording, not a simulation.</b> The potentiometer on a NUCLEO-G431KB is turned by hand while <code>pot_mv</code> is read at 100 Hz through the on-board STLINK-V3E.
+  The steps in the curve come from the firmware, which updates the value every 100 ms.</sub>
 </p>
 
 ---
 
-## 🤔 Neden RT Monitor?
+## 🤔 Why RT Monitor?
 
-Bir PID'yi ayarlıyorsunuz, bir ADC'nin gürültüsüne bakıyorsunuz ya da bir durum makinesinin nerede takıldığını
-arıyorsunuz. Breakpoint koyunca sistem duruyor, `printf` eklemek ise firmware'i değiştirmek ve zamanlamayı
-bozmak demek.
+You are tuning a PID loop, checking the noise on an ADC or chasing the state a state machine gets stuck in.
+A breakpoint stops the whole system. A `printf` means changing the firmware and disturbing its timing.
 
-**RT Monitor bu işi tek pencerede yapar:** ELF'teki debug bilgisinden değişkenlerinizi bulur, probe'a
-*attach* modunda bağlanır ve MCU'ya hiç dokunmadan RAM'i arka planda okur. Firmware'e tek satır eklemeniz gerekmez.
+**RT Monitor does the job in one window.** It finds your variables in the debug information of the ELF,
+attaches to the probe and reads RAM in the background without touching the MCU. You add no code to your firmware.
 
-## ✨ Özellikler
+## ✨ Features
 
 <table>
 <tr>
 <td width="50%" valign="top">
 
-### ⏯ MCU hiç durmaz
-Probe *attach* modunda bağlanır: **halt yok, reset yok.** RAM, SWD üzerinden arka planda okunur.
-Kesmeler, zamanlayıcılar ve kontrol döngüleriniz olduğu gibi koşmaya devam eder.
+### ⏯ The MCU never stops
+The probe connects in *attach* mode: **no halt, no reset.** RAM is read over SWD in the background,
+so interrupts, timers and control loops keep running exactly as before.
 
 </td>
 <td width="50%" valign="top">
 
-### 🔍 ELF'i verin, gerisi hazır
-Dahili **ELF / DWARF 2–5** okuyucu global, file-static ve fonksiyon içi `static` değişkenleri
-adres ve tipleriyle listeler. Struct, union, dizi ve bitfield'lar açılır, alt elemanlar tek tek seçilir.
-GCC (CubeIDE) ve Keil ARMCC ELF'leri okunur.
+### 🔍 Hand it the ELF, it does the rest
+The built-in **ELF / DWARF 2–5** reader lists global, file-static and function-local `static` variables
+with their addresses and types. Structs, unions, arrays and bitfields expand, and every member can be picked on its own.
+Reads ELF files from GCC (STM32CubeIDE) and Keil ARMCC.
 
 </td>
 </tr>
 <tr>
 <td valign="top">
 
-### 📈 Canlı grafik + iki ölçüm imleci
-Aynı anda **8 değişkene kadar** sabit renkli çizim, takip modu, Oto Y, tekerlekle yakınlaştırma.
-İki imleçle her değişkenin iki noktadaki değeri, farkı (**Δ**), **Δt** ve **1/Δt (Hz)** anında görünür.
+### 📈 Live plot with two measurement cursors
+Plot **up to 8 variables** at once, each in a fixed color, with follow mode, auto Y and wheel zoom.
+Two cursors show every variable's value at both points, their difference (**Δ**), **Δt** and **1/Δt (Hz)**.
 
 </td>
 <td valign="top">
 
-### 💾 Her örnek CSV'de
-Her başlatmada yeni bir `rtlog_YYYYMMDD_HHMMSS.csv` dosyası açılır. Python ve MATLAB için **Standart**
-(`,` / `.`) ya da Türkçe Excel'de çift tıklayınca doğru açılan **Excel TR** (`;` / `,`) biçimi seçilebilir.
-
-</td>
-</tr>
-<tr>
-<td valign="top">
-
-### 🔌 Üç probe ailesi, ek kurulum yok
-**ST-Link** V2 / V2-1 / V3, **CMSIS-DAP** v1 (HID) ve v2 (WinUSB), **J-Link**.
-Sürücüler exe'nin içindedir: Python, pyOCD ya da libusb gerekmez.
-
-</td>
-<td valign="top">
-
-### 🚄 Akıllı okuma
-Bellekte birbirine yakın değişkenler **tek USB okumasında** birleştirilir. Gerçek örnekleme hızı,
-örnek başına okuma sayısı ve hata sayısı durum çubuğunda canlı görünür.
+### 💾 Every sample in a CSV
+Each run starts a new `rtlog_YYYYMMDD_HHMMSS.csv`. Pick **Standard** (`,` / `.`) for Python and MATLAB,
+or **Excel TR** (`;` / `,`), which opens correctly in Excel with Turkish regional settings.
 
 </td>
 </tr>
 <tr>
 <td valign="top">
 
-### 🔁 Yeniden derleyin, kaldığınız yerden devam edin
-**Yeniden Yükle** yeni ELF'teki adresleri günceller, seçimleriniz korunur. Son ELF, seçili değişkenler,
-tema ve ayarlar bir sonraki açılışta geri gelir.
+### 🔌 Three probe families, nothing extra to install
+**ST-Link** V2 / V2-1 / V3, **CMSIS-DAP** v1 (HID) and v2 (WinUSB), **J-Link**.
+The drivers are built into the exe: no Python, no pyOCD, no libusb.
 
 </td>
 <td valign="top">
 
-### 🧰 Küçük ama değerli şeyler
-🌗 Beyaz / siyah tema &nbsp;·&nbsp; 🧪 `--sim` ile donanımsız deneme &nbsp;·&nbsp;
-🩺 `--diag` ile tek komutta probe ve sürücü raporu &nbsp;·&nbsp; 🖱️ `.elf` dosyasını exe'nin üzerine sürükleyip bırakma
+### 🚄 Smart reads
+Variables that sit close together in memory are fetched in **a single USB read**. The real sample rate,
+the reads per sample and the error count are shown live in the status bar.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+### 🔁 Rebuild and carry on where you left off
+**Reload** picks up the new addresses from the rebuilt ELF and keeps your selection. The last ELF,
+the selected variables, the theme and all settings come back the next time you start the app.
+
+</td>
+<td valign="top">
+
+### 🧰 Small things that matter
+🌗 Light and dark theme &nbsp;·&nbsp; 🧪 try it without hardware with `--sim` &nbsp;·&nbsp;
+🩺 a probe and driver report in one command with `--diag` &nbsp;·&nbsp; 🖱️ drag an `.elf` onto the exe to open it
 
 </td>
 </tr>
 </table>
 
-## 🚀 30 saniyede ilk grafik
-
-1. **⬇️ İndirin:** [`04_Release/Qt/RT_Monitor_v0.2.0`](04_Release/Qt/RT_Monitor_v0.2.0) klasörünü **bütün olarak** kopyalayın.
-   Kurulum yok; exe yalnızca yanındaki Qt DLL'lerine ve alt klasörlere ihtiyaç duyar.
-2. **🔨 Firmware'i `-g` ile derleyin.** CubeIDE'nin Debug yapılandırması zaten böyle derler.
-3. **📂 ELF Aç…** ile `Debug/<proje>.elf` dosyasını seçin.
-4. **☑️ Değişkenleri işaretleyin.** Arama kutusuna yazın, kutuyu işaretleyin ya da çift tıklayın.
-5. **🔌 Probe'u seçin**, periyodu ayarlayın (varsayılan 10 ms, yani yaklaşık 100 Hz).
-6. **▶ Logu Başlat.** Hepsi bu kadar. 🎉
-
-> [!TIP]
-> Elinizde kart yok mu? `RT_Monitor.exe --sim` listeye bir simülasyon probe'u ekler. Bu probe ELF'teki
-> başlangıç değerlerini döndürür, böylece arayüzü donanım olmadan deneyebilirsiniz.
-
-> [!IMPORTANT]
-> Probe aynı anda tek bir programa bağlanabilir. Loglamaya başlamadan önce CubeIDE'deki debug oturumunu kapatın.
-
-### Desteklenen probe'lar
-
-| Probe | Bilgisayarda gereken |
-|---|---|
-| **ST-Link** V2 / V2-1 / V3 | ST-Link USB sürücüsü (STSW-LINK009, CubeIDE ile birlikte de kurulur) |
-| **CMSIS-DAP v2** (DAPLink, Pico debugprobe…) | Hiçbir şey, WinUSB kendiliğinden yüklenir |
-| **CMSIS-DAP v1** (HID) | Hiçbir şey |
-| **J-Link** | SEGGER J-Link yazılımı (`JLink_x64.dll` kullanılır) |
-
-## 📈 Grafik ve imleçler
-
-Sağdaki tablonun **Grafik** sütunu hangi değişkenlerin çizileceğini seçer, log sürerken de değiştirilebilir.
-Grafik, CSV'ye yazılan örneklerin tamamını CSV ile aynı zaman ekseninde gösterir.
-
-| Fare | Ne yapar |
-|---|---|
-| **Sol tık** / sürükle | 🟡 İmleç 1'i koyar ya da taşır |
-| **Sağ tık** / sürükle | 🟢 İmleç 2'yi koyar ya da taşır |
-| **Tekerlek** | ⏱ Zamanı farenin olduğu yerde yakınlaştırır |
-| **Ctrl + Tekerlek** | ↕ Y eksenini yakınlaştırır |
-| **Orta tuş** ya da **Ctrl + sol tuş** ile sürükleme | ✋ Grafiği kaydırır |
-| Grafiğin üzerinde gezinme | 🔎 En yakın örneğin zamanını ve değerlerini gösterir |
-
-İmleçler en yakın örneğe oturur. İmleç tablosu enum'ları adıyla, pointer'ları onaltılık gösterir; altında
-**Δt** ve **1/Δt** yazar. **Pencere** (1 s … 5 dk ya da Tümü), **Takip** ve **Oto Y** ile görünümü ayarlarsınız.
-Grafik bellekte yaklaşık 10 milyon değer tutar. Daha uzun loglarda en eski örnekler grafikten düşer, **CSV ise her zaman eksiksizdir.**
-
-## 🧪 Demo: NUCLEO-G431KB + potansiyometre
-
-GIF'teki kurulum depoda hazır duruyor: [`03_Software/stm32_workspace/ADC_G431KBT6`](03_Software/stm32_workspace/ADC_G431KBT6).
-
-- **Kart:** NUCLEO-G431KB (STM32G431KB, dahili STLINK-V3E)
-- **Bağlantı:** Potansiyometrenin uçları 3V3 ve GND'ye, orta ucu **PA0**'a (ADC1_IN1)
-- **Firmware:** 100 ms'de bir 8 örneğin ortalamasını alır, sonucu üç global değişkene yazar,
-  aynı değerleri 115200 baud ile VCP'ye basar ve yeşil LED'i yakıp söndürür.
-
-```c
-volatile uint16_t pot_raw     = 0;  /* Ham ADC değeri, 0..4095 */
-volatile uint32_t pot_mv      = 0;  /* Pot gerilimi, mV (0..3300) */
-volatile uint8_t  pot_percent = 0;  /* Pot konumu, % (0..100) */
-```
-
-Projeyi STM32CubeIDE ile derleyip karta yükleyin, `Debug/ADC_G431KBT6.elf` dosyasını RT Monitor'de açın,
-üç değişkeni işaretleyin ve potu çevirin.
+## 🚀 Your first plot in 30 seconds
 
 > [!NOTE]
-> Değişkenin global ya da `static` olması yeterli, firmware'e loglama kodu eklemeniz gerekmez.
-> `volatile`, optimizasyon açıkken değerin RAM'de güncel kalmasını garanti eder.
+> The v0.2.0 interface is in Turkish. Below, each control is named in English with its Turkish label in brackets, for example **Start Logging** (*Logu Başlat*).
 
-## 🧠 Nasıl çalışır?
+1. **⬇️ Download:** copy the whole [`04_Release/Qt/RT_Monitor_v0.2.0`](04_Release/Qt/RT_Monitor_v0.2.0) folder.
+   There is no installer. The exe only needs the Qt DLLs and subfolders next to it.
+2. **🔨 Build your firmware with `-g`.** The Debug configuration of STM32CubeIDE already does.
+3. **📂 Open ELF…** (*ELF Aç…*) and pick `Debug/<project>.elf`.
+4. **☑️ Tick your variables.** Type in the search box, tick the box or double-click the row.
+5. **🔌 Choose the probe** and set the period (10 ms by default, about 100 Hz).
+6. **▶ Start Logging** (*Logu Başlat*). That's it. 🎉
 
-```mermaid
-flowchart LR
-    ELF["📦 firmware.elf<br/>DWARF debug bilgisi"] --> PARSER["🔍 ELF / DWARF okuyucu"]
-    PARSER --> TREE["🌳 Değişken ağacı<br/>ad · tip · adres"]
-    TREE -->|işaretle| SAMPLER["⏱ Örnekleyici<br/>yakın adresleri birleştirir"]
-    SAMPLER <-->|"bellek okuma"| PROBE["🔌 ST-Link · J-Link · CMSIS-DAP"]
-    PROBE <-->|"SWD · attach, halt yok"| MCU["⚙️ Cortex-M RAM"]
-    SAMPLER --> CSV["💾 rtlog_*.csv"]
-    SAMPLER --> UI["📈 Tablo · grafik · imleçler"]
+> [!TIP]
+> No board at hand? `RT_Monitor.exe --sim` adds a simulated probe that returns the initial values stored in the ELF,
+> so you can try the interface without any hardware.
+
+> [!IMPORTANT]
+> A probe can only be used by one program at a time. Close the debug session in STM32CubeIDE before you start logging.
+
+### Supported probes
+
+| Probe | What the PC needs |
+|---|---|
+| **ST-Link** V2 / V2-1 / V3 | The ST-Link USB driver (STSW-LINK009, also installed with STM32CubeIDE) |
+| **CMSIS-DAP v2** (DAPLink, Pico debugprobe…) | Nothing, WinUSB loads by itself |
+| **CMSIS-DAP v1** (HID) | Nothing |
+| **J-Link** | The SEGGER J-Link software (the app uses `JLink_x64.dll`) |
+
+## 📈 Plot and cursors
+
+The **Plot** (*Grafik*) column of the table on the right picks which variables are drawn, and you can change it while logging.
+The plot shows every sample written to the CSV, on the same time axis as the CSV.
+
+| Mouse | What it does |
+|---|---|
+| **Left click** / drag | 🟡 Places or moves cursor 1 |
+| **Right click** / drag | 🟢 Places or moves cursor 2 |
+| **Wheel** | ⏱ Zooms time around the mouse pointer |
+| **Ctrl + Wheel** | ↕ Zooms the Y axis |
+| Drag with the **middle button** or **Ctrl + left button** | ✋ Pans the plot |
+| Hover over the plot | 🔎 Shows the time and values of the nearest sample |
+
+Cursors snap to the nearest sample. The cursor table shows enums by name and pointers in hex, with **Δt** and
+**1/Δt** underneath. **Window** (*Pencere*, 1 s … 5 min or all), **Follow** (*Takip*) and **Auto Y** (*Oto Y*) set the view.
+The plot keeps about 10 million values in memory. In longer logs the oldest samples drop off the plot, but **the CSV is always complete.**
+
+## 🧪 Demo: NUCLEO-G431KB + potentiometer
+
+The setup from the GIF is in the repository: [`03_Software/stm32_workspace/ADC_G431KBT6`](03_Software/stm32_workspace/ADC_G431KBT6).
+
+- **Board:** NUCLEO-G431KB (STM32G431KB with an on-board STLINK-V3E)
+- **Wiring:** the potentiometer's outer pins to 3V3 and GND, its wiper to **PA0** (ADC1_IN1)
+- **Firmware:** every 100 ms it averages 8 ADC samples, stores the result in three globals,
+  prints the same values to the VCP at 115200 baud and toggles the green LED.
+
+```c
+volatile uint16_t pot_raw     = 0;  /* raw ADC value, 0..4095 */
+volatile uint32_t pot_mv      = 0;  /* pot voltage in mV, 0..3300 */
+volatile uint8_t  pot_percent = 0;  /* pot position in %, 0..100 */
 ```
 
-1. **ELF / DWARF okuyucu** her değişkenin adını, tipini, adresini ve boyutunu çıkarır.
-2. Siz değişkenleri işaretlediğinizde **örnekleyici** bir okuma planı kurar: bellekte yan yana duran değişkenler tek okumada alınır.
-3. Her periyotta plan **probe sürücüsü** üzerinden SWD ile yürütülür. Çekirdek durdurulmaz.
-4. Ham baytlar tiplerine göre çözülür (tamsayı, float, enum, bitfield…) ve aynı anda **CSV'ye**, **tabloya** ve **grafiğe** gider.
+Build the project in STM32CubeIDE and flash the board, open `Debug/ADC_G431KBT6.elf` in RT Monitor,
+tick the three variables and turn the pot.
 
-### CSV çıktısı
+> [!NOTE]
+> A global or `static` variable is all RT Monitor needs: there is no logging code to add to your firmware.
+> `volatile` makes sure the value stays current in RAM when optimization is on.
+
+## 🧠 How it works
+
+```mermaid
+flowchart TD
+    ELF["📦 firmware.elf<br/>DWARF debug info"] --> PARSER["🔍 ELF / DWARF reader"]
+    PARSER --> TREE["🌳 Variable tree<br/>name · type · address"]
+    TREE -->|"selected"| SAMPLER["⏱ Sampler<br/>merges nearby addresses"]
+    SAMPLER <-->|"memory reads"| PROBE["🔌 ST-Link · J-Link · CMSIS-DAP"]
+    PROBE <-->|"SWD · attach, no halt"| MCU["⚙️ Cortex-M RAM"]
+    SAMPLER --> CSV["💾 rtlog_*.csv"]
+    SAMPLER --> UI["📈 Table · plot · cursors"]
+```
+
+1. The **ELF / DWARF reader** extracts the name, type, address and size of every variable.
+2. When you tick variables, the **sampler** builds a read plan: variables that sit next to each other in memory are fetched in one read.
+3. Every period, the plan runs over SWD through the **probe driver**. The core is never halted.
+4. The raw bytes are decoded by type (integer, float, enum, bitfield…) and go to the **CSV**, the **table** and the **plot** at the same time.
+
+### CSV output
 
 ```csv
 time_s,pot_raw,pot_mv,pot_percent
@@ -208,91 +212,91 @@ time_s,pot_raw,pot_mv,pot_percent
 0.030914,2731,2200,67
 ```
 
-İlk sütun logun başından itibaren geçen süredir (saniye). Diğer sütunların adı değişkenin tam yoludur:
-`g_motor.pid.kp`, `buf[3]`, `fonksiyon::sayac` gibi.
+The first column is the time since the start of the log, in seconds. The other columns are named after
+the full path of each variable, such as `g_motor.pid.kp`, `buf[3]` or `function::counter`.
 
 <details>
-<summary><b>📋 Desteklenen tipler</b></summary>
+<summary><b>📋 Supported types</b></summary>
 
 <br>
 
-8 / 16 / 32 / 64 bit tamsayılar, `float`, `double`, `bool`, `enum`, pointer ve bitfield.
-Bunlar struct, union ve dizilerin içinde de olabilir. Global, file-static ve fonksiyon içi `static`
-değişkenler (`fonksiyon::değişken` olarak) listelenir.
+8 / 16 / 32 / 64-bit integers, `float`, `double`, `bool`, `enum`, pointers and bitfields,
+including those inside structs, unions and arrays. Global, file-static and function-local `static`
+variables (listed as `function::variable`) are shown.
 
 </details>
 
 <details>
-<summary><b>🩺 Sorun giderme</b></summary>
+<summary><b>🩺 Troubleshooting</b></summary>
 
 <br>
 
-- **Probe listede yok:** Tanı raporu alın. Rapor USB aygıtlarını, sürücüleri, J-Link DLL'ini ve bağlı probe'ları listeler.
+- **The probe is not listed:** create a diagnostic report. It lists USB devices, drivers, the J-Link DLL and the connected probes.
   ```powershell
-  .\RT_Monitor.exe --diag rapor.txt
+  .\RT_Monitor.exe --diag report.txt
   ```
-- **Probe listede var ama bağlanamıyor:** CubeIDE'nin debug oturumu ya da STM32CubeProgrammer gibi probe'u tutan programları kapatın.
-- **MCU uykuya girince okuma kesiliyor (WFI / STOP):** Firmware'de `HAL_DBGMCU_EnableDBGSleepMode()` ve benzerlerini açın.
-- **J-Link bağlanmıyor:** **Hedef** alanına çip adını yazın (ör. `STM32F407VG`). Bu alan yalnızca J-Link için kullanılır.
-- **Log kendiliğinden durdu:** Üst üste 20 okuma hatası olursa log durur. Kabloyu ve kartın beslemesini kontrol edin.
-- **Hız beklenenden düşük:** Ulaşılabilen hız probe'a ve seçilen değişkenlerin bellekteki dağılımına bağlıdır. Gerçek hız durum çubuğundadır.
+- **The probe is listed but will not connect:** close any program that holds it, such as an STM32CubeIDE debug session or STM32CubeProgrammer.
+- **Reads stop when the MCU sleeps (WFI / STOP):** enable `HAL_DBGMCU_EnableDBGSleepMode()` and its siblings in the firmware.
+- **J-Link will not connect:** type the chip name into **Target** (*Hedef*), for example `STM32F407VG`. Only J-Link uses this field.
+- **Logging stopped by itself:** logging stops after 20 read errors in a row. Check the cable and the board's power.
+- **The rate is lower than expected:** the reachable rate depends on the probe and on how the selected variables are spread in memory. The status bar shows the real rate.
 
 </details>
 
-## 📁 Depo yapısı
+## 📁 Repository layout
 
 ```text
 RT_Monitor/
 ├── 01_Documents/
-│   └── images/                README görselleri
+│   └── images/                README images
 ├── 03_Software/
-│   ├── Qt/                    ⭐ C++ / Qt 6 sürümü (önerilen)
-│   ├── PyQt/                  Python / PySide6 + pyOCD sürümü
+│   ├── Qt/                    ⭐ C++ / Qt 6 version (recommended)
+│   ├── PyQt/                  Python / PySide6 + pyOCD version
 │   └── stm32_workspace/
 │       └── ADC_G431KBT6/      Demo firmware (NUCLEO-G431KB + pot)
 └── 04_Release/
-    ├── Qt/RT_Monitor_v0.2.0/  ⬅️ Hazır exe, buradan başlayın
+    ├── Qt/RT_Monitor_v0.2.0/  ⬅️ Ready-to-run exe, start here
     └── PyQt/RT_Monitor_v0.1.0/
 ```
 
-### İki sürüm, aynı CSV
+### Two versions, one CSV format
 
 | | **Qt / C++** ⭐ | PyQt / Python |
 |---|:---:|:---:|
-| Son sürüm | **v0.2.0** | v0.1.0 |
-| Canlı grafik ve imleçler | ✅ | ➖ |
-| Probe erişimi | Dahili sürücüler (WinUSB, HID, J-Link DLL) | pyOCD |
-| Sürüm klasörü boyutu | **≈ 27 MB** | ≈ 111 MB |
-| CSV biçimi | aynı | aynı |
-| Ayrıntılar | [03_Software/Qt](03_Software/Qt/README.md) | [03_Software/PyQt](03_Software/PyQt/README.md) |
+| Latest release | **v0.2.0** | v0.1.0 |
+| Live plot and cursors | ✅ | ➖ |
+| Probe access | Built-in drivers (WinUSB, HID, J-Link DLL) | pyOCD |
+| Release folder size | **≈ 27 MB** | ≈ 111 MB |
+| CSV format | same | same |
+| Details (in Turkish) | [03_Software/Qt](03_Software/Qt/README.md) | [03_Software/PyQt](03_Software/PyQt/README.md) |
 
-## 🔧 Kaynaktan derleme
+## 🔧 Building from source
 
-Gerekenler: Qt 6.2 MinGW 64-bit, CMake ve Ninja (hepsi Qt kurulumuyla gelir).
+You need Qt 6.2 for MinGW 64-bit, CMake and Ninja (all come with the Qt installer).
 
 ```powershell
 cd 03_Software\Qt
 .\build_release.ps1
 ```
 
-Betik Release derlemesi yapar, testleri (`test_core`, `test_ui`) çalıştırır, `windeployqt` ile Qt DLL'lerini
-toplar ve `04_Release\Qt\RT_Monitor_v<sürüm>` klasörünü üretir. Yollar, parametreler ve testler için
-[03_Software/Qt/README.md](03_Software/Qt/README.md) dosyasına bakın.
+The script builds in Release mode, runs the tests (`test_core`, `test_ui`), collects the Qt DLLs with `windeployqt`
+and creates the `04_Release\Qt\RT_Monitor_v<version>` folder. For paths, parameters and tests, see
+[03_Software/Qt/README.md](03_Software/Qt/README.md) (in Turkish).
 
-## 📜 Sürümler
+## 📜 Releases
 
-| Sürüm | Öne çıkanlar |
+| Version | Highlights |
 |---|---|
-| **Qt v0.2.0** | 📈 Canlı grafik (8 değişkene kadar), takip / Oto Y / zoom, iki ölçüm imleci (Δ, Δt, 1/Δt), fareyle en yakın örneği okuma |
-| **Qt v0.1.0** | ⚙️ C++ / Qt 6'ya geçiş: dahili ELF / DWARF okuyucu, ST-Link, CMSIS-DAP ve J-Link sürücüleri |
-| **PyQt v0.1.0** | 🐣 İlk sürüm: PySide6 arayüzü, pyOCD ile probe erişimi, CSV loglama |
+| **Qt v0.2.0** | 📈 Live plot (up to 8 variables), follow / auto Y / zoom, two measurement cursors (Δ, Δt, 1/Δt), nearest-sample readout on hover |
+| **Qt v0.1.0** | ⚙️ Ported to C++ / Qt 6: built-in ELF / DWARF reader, ST-Link, CMSIS-DAP and J-Link drivers |
+| **PyQt v0.1.0** | 🐣 First release: PySide6 interface, probe access through pyOCD, CSV logging |
 
 <div align="center">
 
 <br>
 
-**🔬 Firmware'inizin içine bakın, onu durdurmadan.**
+**🔬 Look inside your firmware, without stopping it.**
 
-<sub>Gömülü geliştiriciler için, gömülü geliştiricilerin elinden.</sub>
+<sub>Made by embedded developers, for embedded developers.</sub>
 
 </div>
