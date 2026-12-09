@@ -1,5 +1,6 @@
 ﻿# Builds RT Monitor (C++ / Qt 6, MinGW) into the repo's release folder:
 #   04_Release\Qt\RT_Monitor_v<version>\RT_Monitor.exe
+#   04_Release\Qt\RT_Monitor_v<version>_win64.zip   (that folder zipped, for the GitHub Release)
 # Copy that whole folder to another PC; RT_Monitor.exe needs the Qt DLLs next to it.
 # The version comes from project(... VERSION x.y.z) in CMakeLists.txt. Bump it before a
 # new release to keep older ones; otherwise the same folder is overwritten.
@@ -42,4 +43,12 @@ if ($LASTEXITCODE -ne 0) { Write-Error "windeployqt başarısız."; exit 1 }
 New-Item -ItemType Directory -Force "$release\translations" | Out-Null
 Copy-Item "$QtDir\translations\qtbase_tr.qm" "$release\translations\"
 
+# Zip for the GitHub Release (git ignores it). Windows' own tar writes zip paths with "/",
+# so the archive opens the same in Explorer, 7-Zip and unzip.
+$zip = "$release" + "_win64.zip"
+if (Test-Path $zip) { Remove-Item $zip }
+& "$env:SystemRoot\System32\tar.exe" -a -c -f $zip -C (Split-Path $release) (Split-Path $release -Leaf)
+if ($LASTEXITCODE -ne 0) { Write-Error "Zip oluşturulamadı."; exit 1 }
+
 Write-Host "Hazır: $release\RT_Monitor.exe"
+Write-Host "Zip:   $zip (GitHub Release'e yükleyin)"

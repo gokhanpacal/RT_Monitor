@@ -19,7 +19,7 @@
 **Open the `.elf` → tick your variables → ▶ Start Logging.**<br>
 While your firmware runs at full speed, its RAM streams over SWD into a live table, a plot and a CSV file.
 
-[**⬇️ Download**](04_Release/Qt/RT_Monitor_v0.2.0) &nbsp;·&nbsp;
+[**⬇️ Download**](https://github.com/gokhanpacal/RT_Monitor/releases/latest) &nbsp;·&nbsp;
 [**🚀 Quick start**](#-your-first-plot-in-30-seconds) &nbsp;·&nbsp;
 [**✨ Features**](#-features) &nbsp;·&nbsp;
 [**🧠 How it works**](#-how-it-works)
@@ -120,8 +120,9 @@ the selected variables, the theme and all settings come back the next time you s
 > [!NOTE]
 > The v0.2.0 interface is in Turkish. Below, each control is named in English with its Turkish label in brackets, for example **Start Logging** (*Logu Başlat*).
 
-1. **⬇️ Download:** copy the whole [`04_Release/Qt/RT_Monitor_v0.2.0`](04_Release/Qt/RT_Monitor_v0.2.0) folder.
-   There is no installer. The exe only needs the Qt DLLs and subfolders next to it.
+1. **⬇️ Download** `RT_Monitor_v0.2.0_win64.zip` from the [latest release](https://github.com/gokhanpacal/RT_Monitor/releases/latest) and extract it.
+   There is no installer: run `RT_Monitor.exe` from the extracted folder and keep the Qt DLLs and subfolders next to it.
+   The exe is not signed, so Windows may show a SmartScreen warning the first time: click **More info → Run anyway**.
 2. **🔨 Build your firmware with `-g`.** The Debug configuration of STM32CubeIDE already does.
 3. **📂 Open ELF…** (*ELF Aç…*) and pick `Debug/<project>.elf`.
 4. **☑️ Tick your variables.** Type in the search box, tick the box or double-click the row.
@@ -280,10 +281,13 @@ cd 03_Software\Qt
 ```
 
 The script builds in Release mode, runs the tests (`test_core`, `test_ui`), collects the Qt DLLs with `windeployqt`
-and creates the `04_Release\Qt\RT_Monitor_v<version>` folder. For paths, parameters and tests, see
+and creates the `04_Release\Qt\RT_Monitor_v<version>` folder, plus `RT_Monitor_v<version>_win64.zip` next to it
+for the GitHub Release. For paths, parameters and tests, see
 [03_Software/Qt/README.md](03_Software/Qt/README.md) (in Turkish).
 
 ## 📜 Releases
+
+Ready-to-run zips are on the [Releases page](https://github.com/gokhanpacal/RT_Monitor/releases/latest).
 
 | Version | Highlights |
 |---|---|
