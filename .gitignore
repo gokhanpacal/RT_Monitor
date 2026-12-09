@@ -6,3 +6,6 @@ build/
 dist/
 # Qt Creator per-user settings (local paths)
 *.user
+
+# Release zips go to GitHub Releases, not into git
+04_Release/**/*.zip

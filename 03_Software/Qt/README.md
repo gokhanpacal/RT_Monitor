@@ -8,7 +8,9 @@ Python, pyOCD ya da libusb gerekmez. ELF/DWARF okuyucu ve probe sürücüleri pr
 
 ## Exe
 
-Hazır exe, reponun sürüm klasöründedir: `04_Release\Qt\RT_Monitor_v<sürüm>\RT_Monitor.exe`.
+Hazır exe, [GitHub Releases](https://github.com/gokhanpacal/RT_Monitor/releases/latest) sayfasında
+`RT_Monitor_v<sürüm>_win64.zip` olarak durur. Zip'i açın ve içindeki `RT_Monitor.exe` dosyasını çalıştırın.
+Aynı klasör repoda da vardır: `04_Release\Qt\RT_Monitor_v<sürüm>\RT_Monitor.exe`.
 Başka bir bilgisayara **`RT_Monitor_v<sürüm>` klasörünün tamamını** kopyalayın. Exe, yanındaki Qt
 DLL'lerine ve `platforms`, `styles`, `translations` gibi alt klasörlere ihtiyaç duyar.
 
@@ -40,7 +42,8 @@ Sürüm paketini üretmek için (bu klasörde):
 ```
 
 Betik Release derlemesi yapar, testleri çalıştırır, `windeployqt` ile Qt DLL'lerini toplar ve
-`04_Release\Qt\RT_Monitor_v<sürüm>` klasörünü oluşturur. Sürüm numarası `CMakeLists.txt` içindeki
+`04_Release\Qt\RT_Monitor_v<sürüm>` klasörünü oluşturur. Yanına, GitHub Release'e yüklenecek
+`RT_Monitor_v<sürüm>_win64.zip` dosyasını da koyar (zip git'e eklenmez). Sürüm numarası `CMakeLists.txt` içindeki
 `project(RT_Monitor VERSION ...)` değeridir. Bu değeri artırırsanız eski sürümler yerinde kalır,
 artırmazsanız aynı klasör silinip yeniden oluşturulur.
 

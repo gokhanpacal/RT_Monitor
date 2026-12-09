@@ -19,7 +19,7 @@
 **`.elf` dosyasını aç → değişkenleri işaretle → ▶ Logu Başlat.**<br>
 Firmware'iniz tam hızda koşarken RAM'deki değerler SWD üzerinden akar: tabloya, grafiğe ve CSV'ye.
 
-[**⬇️ İndir**](04_Release/Qt/RT_Monitor_v0.2.0) &nbsp;·&nbsp;
+[**⬇️ İndir**](https://github.com/gokhanpacal/RT_Monitor/releases/latest) &nbsp;·&nbsp;
 [**🚀 Hızlı başlangıç**](#-30-saniyede-ilk-grafik) &nbsp;·&nbsp;
 [**✨ Özellikler**](#-özellikler) &nbsp;·&nbsp;
 [**🧠 Nasıl çalışır?**](#-nasıl-çalışır)
@@ -118,8 +118,9 @@ tema ve ayarlar bir sonraki açılışta geri gelir.
 
 ## 🚀 30 saniyede ilk grafik
 
-1. **⬇️ İndirin:** [`04_Release/Qt/RT_Monitor_v0.2.0`](04_Release/Qt/RT_Monitor_v0.2.0) klasörünü **bütün olarak** kopyalayın.
-   Kurulum yok; exe yalnızca yanındaki Qt DLL'lerine ve alt klasörlere ihtiyaç duyar.
+1. **⬇️ İndirin:** [son sürümden](https://github.com/gokhanpacal/RT_Monitor/releases/latest) `RT_Monitor_v0.2.0_win64.zip` dosyasını indirip açın.
+   Kurulum yok: açılan klasördeki `RT_Monitor.exe` dosyasını çalıştırın. Exe, yanındaki Qt DLL'lerine ve alt klasörlere ihtiyaç duyar.
+   Exe imzalı olmadığı için Windows ilk açılışta SmartScreen uyarısı verebilir: **Ek bilgi → Yine de çalıştır**'a tıklayın.
 2. **🔨 Firmware'i `-g` ile derleyin.** CubeIDE'nin Debug yapılandırması zaten böyle derler.
 3. **📂 ELF Aç…** ile `Debug/<proje>.elf` dosyasını seçin.
 4. **☑️ Değişkenleri işaretleyin.** Arama kutusuna yazın, kutuyu işaretleyin ya da çift tıklayın.
@@ -278,10 +279,13 @@ cd 03_Software\Qt
 ```
 
 Betik Release derlemesi yapar, testleri (`test_core`, `test_ui`) çalıştırır, `windeployqt` ile Qt DLL'lerini
-toplar ve `04_Release\Qt\RT_Monitor_v<sürüm>` klasörünü üretir. Yollar, parametreler ve testler için
+toplar ve `04_Release\Qt\RT_Monitor_v<sürüm>` klasörünü, yanına da GitHub Release için
+`RT_Monitor_v<sürüm>_win64.zip` dosyasını üretir. Yollar, parametreler ve testler için
 [03_Software/Qt/README.md](03_Software/Qt/README.md) dosyasına bakın.
 
 ## 📜 Sürümler
+
+Çalışmaya hazır zip'ler [Releases sayfasında](https://github.com/gokhanpacal/RT_Monitor/releases/latest).
 
 | Sürüm | Öne çıkanlar |
 |---|---|
