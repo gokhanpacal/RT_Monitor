@@ -1,10 +1,12 @@
 #include "ui/variable_tree.h"
 
+#include <QEvent>
 #include <QHeaderView>
 #include <QLabel>
 #include <QLineEdit>
 #include <QTimer>
 #include <QTreeWidget>
+#include <QTreeWidgetItemIterator>
 #include <QVBoxLayout>
 
 using rtm::VarNode;
@@ -35,8 +37,8 @@ VariableTree::VariableTree(QWidget *parent) : QWidget(parent)
     auto *layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0);
 
+    m_title = new QLabel;
     m_search = new QLineEdit;
-    m_search->setPlaceholderText(QStringLiteral("Değişken ara…"));
     m_search->setClearButtonEnabled(true);
     m_searchTimer = new QTimer(this);
     m_searchTimer->setSingleShot(true);
@@ -46,8 +48,6 @@ VariableTree::VariableTree(QWidget *parent) : QWidget(parent)
 
     m_tree = new QTreeWidget;
     m_tree->setColumnCount(ColumnCount);
-    m_tree->setHeaderLabels({QStringLiteral("Değişken"), QStringLiteral("Tip"), QStringLiteral("Adres"),
-                             QStringLiteral("Boyut"), QStringLiteral("Dosya")});
     m_tree->setUniformRowHeights(true);
     m_tree->setAlternatingRowColors(true);
     connect(m_tree, &QTreeWidget::itemExpanded, this, &VariableTree::onItemExpanded);
@@ -59,9 +59,44 @@ VariableTree::VariableTree(QWidget *parent) : QWidget(parent)
     header->resizeSection(ColAddr, 95);
     header->resizeSection(ColSize, 50);
 
-    layout->addWidget(new QLabel(QStringLiteral("<b>ELF değişkenleri</b> — loglamak istediklerinizi işaretleyin")));
+    layout->addWidget(m_title);
     layout->addWidget(m_search);
     layout->addWidget(m_tree, 1);
+    retranslateUi();
+}
+
+void VariableTree::changeEvent(QEvent *event)
+{
+    if (event->type() == QEvent::LanguageChange)
+        retranslateUi();
+    QWidget::changeEvent(event);
+}
+
+void VariableTree::retranslateUi()
+{
+    m_title->setText(tr("<b>ELF variables</b> — tick the ones to log"));
+    m_search->setPlaceholderText(tr("Search variables…"));
+    m_tree->setHeaderLabels({tr("Variable"), tr("Type"), tr("Address"), tr("Size"), tr("File")});
+    // Rows already created keep their texts: update the few that are ours
+    for (QTreeWidgetItemIterator it(m_tree); *it; ++it) {
+        QTreeWidgetItem *item = *it;
+        if (const VarItem *vi = varItem(item)) {
+            if (!vi->node.toLeaf() && !vi->node.hasChildren())
+                item->setToolTip(ColName, notLoggableTip(vi->node.path));
+        } else if (const VarItem *parent = varItem(item->parent())) { // "first N elements" row
+            item->setText(ColName, moreText(parent->node.arrayLength()));
+        }
+    }
+}
+
+QString VariableTree::notLoggableTip(const QString &path)
+{
+    return path + QLatin1Char('\n') + tr("This type cannot be logged");
+}
+
+QString VariableTree::moreText(qint64 total)
+{
+    return tr("… showing the first %1 elements (%2 in total)").arg(rtm::MAX_ARRAY_CHILDREN).arg(total);
 }
 
 void VariableTree::setSymbols(const rtm::ElfSymbols &symbols, const QStringList &checkedPaths)
@@ -125,7 +160,7 @@ QTreeWidgetItem *VariableTree::makeItem(const VarNode &node)
     } else {
         for (int col = 0; col < ColumnCount; ++col)
             item->setForeground(col, kGray);
-        item->setToolTip(ColName, node.path + QStringLiteral("\nBu tip loglanamaz"));
+        item->setToolTip(ColName, notLoggableTip(node.path));
     }
     return item;
 }
@@ -142,8 +177,7 @@ void VariableTree::onItemExpanded(QTreeWidgetItem *item)
     item->addChildren(children);
     const qint64 total = vi->node.arrayLength();
     if (total > rtm::MAX_ARRAY_CHILDREN) {
-        auto *more = new QTreeWidgetItem(
-            {QStringLiteral("… ilk %1 eleman gösteriliyor (toplam %2)").arg(rtm::MAX_ARRAY_CHILDREN).arg(total)});
+        auto *more = new QTreeWidgetItem({moreText(total)});
         more->setForeground(ColName, kGray);
         more->setFlags(Qt::NoItemFlags);
         item->addChild(more);

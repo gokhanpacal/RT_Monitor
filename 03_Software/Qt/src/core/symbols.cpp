@@ -4,6 +4,7 @@
 #include "core/elf_file.h"
 #include "core/error.h"
 
+#include <QCoreApplication>
 #include <QHash>
 
 #include <algorithm>
@@ -106,7 +107,7 @@ std::vector<VarNode> VarNode::children() const
         out.reserve(t.members.size());
         for (const Member &m : t.members) {
             VarNode c;
-            c.name = m.anonymous ? QStringLiteral("<anonim>") : m.name;
+            c.name = m.anonymous ? QCoreApplication::translate("Elf", "<anonymous>") : m.name;
             c.path = m.anonymous ? path : path + QLatin1Char('.') + m.name;
             c.address = address + quint64(m.offset);
             c.type = m.type;
@@ -687,7 +688,8 @@ std::shared_ptr<ElfSymbols> loadElf(const QString &path, const LoadProgress &pro
     ElfFile elf;
     elf.load(path);
     if (!elf.section(QStringLiteral(".debug_info")))
-        throw ElfError(QStringLiteral("ELF dosyasında debug (DWARF) bilgisi yok. Projeyi -g ile derleyin."));
+        throw ElfError(QCoreApplication::translate("Elf", "The ELF file has no debug (DWARF) information. "
+                                                          "Build the project with -g."));
 
     std::vector<std::pair<quint64, quint64>> ranges;
     for (const ElfSection &s : elf.sections())

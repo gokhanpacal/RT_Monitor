@@ -2,6 +2,7 @@
 
 #include "core/error.h"
 
+#include <QCoreApplication>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QLocale>
@@ -263,7 +264,7 @@ std::vector<Value> Sampler::readOnce()
     for (const ReadBlock &b : m_blocks) {
         QByteArray data = m_probe->read(b.address, quint32(b.size));
         if (quint64(data.size()) < b.size)
-            throw ProbeError(QStringLiteral("Probe eksik veri döndürdü."));
+            throw ProbeError(QCoreApplication::translate("Sampler", "The probe returned incomplete data."));
         chunks.push_back(std::move(data));
     }
     std::vector<Value> values;
@@ -281,7 +282,8 @@ void Sampler::loop()
     const char delimiter = excel ? ';' : ',';
     QFile file(m_csvPath);
     if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate))
-        throw Error(QStringLiteral("CSV dosyası açılamadı: %1\n%2").arg(m_csvPath, file.errorString()));
+        throw Error(QCoreApplication::translate("Sampler", "Could not open the CSV file: %1\n%2")
+                        .arg(m_csvPath, file.errorString()));
 
     QByteArray header;
     if (excel)
@@ -313,7 +315,8 @@ void Sampler::loop()
                 row += delimiter + formatCsvValue(m_leaves[i], values[i], m_style).toLatin1();
             row += "\r\n";
             if (file.write(row) != row.size())
-                throw Error(QStringLiteral("CSV dosyasına yazılamadı: %1").arg(file.errorString()));
+                throw Error(QCoreApplication::translate("Sampler", "Could not write to the CSV file: %1")
+                                .arg(file.errorString()));
             {
                 std::lock_guard<std::mutex> lock(m_mutex);
                 if (m_pendingTimes.size() >= MAX_PENDING_SAMPLES) { // nobody collects them: keep the newer half
@@ -336,7 +339,8 @@ void Sampler::loop()
                 m_lastReadError = e.message();
             }
             if (consecutiveErrors >= MAX_CONSECUTIVE_ERRORS)
-                throw Error(QStringLiteral("Okuma art arda %1 kez başarısız: %2").arg(consecutiveErrors).arg(e.message()));
+                throw Error(QCoreApplication::translate("Sampler", "Reading failed %1 times in a row: %2")
+                                .arg(QString::number(consecutiveErrors), e.message()));
         }
 
         const double t = now();

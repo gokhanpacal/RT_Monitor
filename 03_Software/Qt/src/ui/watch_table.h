@@ -34,7 +34,11 @@ signals:
     void removeRequested(const QStringList &paths);
     void plotToggled(const QString &path, bool plotted);
 
+protected:
+    void changeEvent(QEvent *event) override;
+
 private:
+    void retranslateUi();
     void removeSelected();
 
     QStringList m_paths;

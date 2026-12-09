@@ -9,3 +9,4 @@ dist/
 
 # Release zips go to GitHub Releases, not into git
 04_Release/**/*.zip
+04_Release/**/*_setup.exe

@@ -3,6 +3,8 @@
 #include "core/elf_file.h"
 #include "core/error.h"
 
+#include <QCoreApplication>
+
 #include <algorithm>
 #include <cstring>
 
@@ -63,7 +65,7 @@ enum Form : quint32 {
 
 [[noreturn]] void corrupt(const char *section)
 {
-    throw ElfError(QStringLiteral("DWARF verisi bozuk (%1).").arg(QLatin1String(section)));
+    throw ElfError(QCoreApplication::translate("Elf", "The DWARF data is corrupt (%1).").arg(QLatin1String(section)));
 }
 
 } // namespace
@@ -465,7 +467,7 @@ void DwarfInfo::decodeForm(quint32 form, qint64 implicitConst, Cursor &c, const 
         return;
     }
     default:
-        throw ElfError(QStringLiteral("Desteklenmeyen DWARF biçimi (form 0x%1).").arg(form, 0, 16));
+        throw ElfError(QCoreApplication::translate("Elf", "Unsupported DWARF form (0x%1).").arg(form, 0, 16));
     }
 
     if (!out)

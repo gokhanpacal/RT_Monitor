@@ -2,6 +2,7 @@
 
 #include "core/error.h"
 #include "core/probe.h"
+#include "ui/language.h"
 #include "ui/log_panel.h"
 #include "ui/plot_panel.h"
 #include "ui/plot_view.h"
@@ -13,6 +14,7 @@
 #include <QComboBox>
 #include <QDateTime>
 #include <QDir>
+#include <QEvent>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QHBoxLayout>
@@ -33,6 +35,7 @@ MainWindow::MainWindow(bool sim, const QString &elfPath, QWidget *parent)
 {
     setWindowTitle(QStringLiteral("RT Monitor %1").arg(QLatin1String(RTM_VERSION)));
     resize(1280, 900);
+    setUiLanguage(m_settings.value(languageSettingsKey()).toString()); // English when none is saved
 
     buildUi(sim);
     restoreSettings();
@@ -64,22 +67,29 @@ void MainWindow::buildUi(bool sim)
     auto *root = new QVBoxLayout(central);
 
     auto *top = new QHBoxLayout;
-    m_btnOpen = new QPushButton(QStringLiteral("ELF Aç…"));
+    m_btnOpen = new QPushButton;
     connect(m_btnOpen, &QPushButton::clicked, this, &MainWindow::chooseElf);
-    m_btnReload = new QPushButton(QStringLiteral("Yeniden Yükle"));
-    m_btnReload->setToolTip(QStringLiteral("Firmware yeniden derlendiyse ELF'i tekrar okur, seçili değişkenleri korur."));
+    m_btnReload = new QPushButton;
     connect(m_btnReload, &QPushButton::clicked, this, &MainWindow::reloadElf);
-    m_elfLabel = new QLabel(QStringLiteral("ELF dosyası seçilmedi"));
+    m_elfLabel = new QLabel;
     m_elfLabel->setTextInteractionFlags(Qt::TextSelectableByMouse);
     top->addWidget(m_btnOpen);
     top->addWidget(m_btnReload);
     top->addWidget(m_elfLabel, 1);
     m_themeCombo = new QComboBox;
-    m_themeCombo->addItem(QStringLiteral("Beyaz tema"), themeKey(Theme::Light));
-    m_themeCombo->addItem(QStringLiteral("Siyah tema"), themeKey(Theme::Dark));
-    m_themeCombo->setToolTip(QStringLiteral("Renk teması"));
+    m_themeCombo->setSizeAdjustPolicy(QComboBox::AdjustToContents);
+    m_themeCombo->addItem(QString(), themeKey(Theme::Light));
+    m_themeCombo->addItem(QString(), themeKey(Theme::Dark));
     connect(m_themeCombo, qOverload<int>(&QComboBox::currentIndexChanged), this, &MainWindow::onThemeChosen);
     top->addWidget(m_themeCombo);
+    // Each language by its own name, so that it can be found from any other language
+    m_languageCombo = new QComboBox;
+    m_languageCombo->setSizeAdjustPolicy(QComboBox::AdjustToContents);
+    for (const UiLanguage &language : uiLanguages())
+        m_languageCombo->addItem(language.nativeName, language.code);
+    m_languageCombo->setCurrentIndex(std::max(0, m_languageCombo->findData(currentUiLanguage())));
+    connect(m_languageCombo, qOverload<int>(&QComboBox::currentIndexChanged), this, &MainWindow::onLanguageChosen);
+    top->addWidget(m_languageCombo);
     root->addLayout(top);
 
     m_varTree = new VariableTree;
@@ -106,9 +116,49 @@ void MainWindow::buildUi(bool sim)
     root->addWidget(m_logPanel);
 
     setCentralWidget(central);
-    m_status = new QLabel(QStringLiteral("Hazır"));
+    m_status = new QLabel;
     statusBar()->addWidget(m_status, 1);
+    retranslateUi();
+    setStatus([] { return tr("Ready"); });
     updateControls();
+}
+
+void MainWindow::retranslateUi()
+{
+    m_btnOpen->setText(tr("Open ELF…"));
+    m_btnReload->setText(tr("Reload"));
+    m_btnReload->setToolTip(tr("Reads the ELF again after the firmware was rebuilt, keeping the selected variables."));
+    m_themeCombo->setItemText(m_themeCombo->findData(themeKey(Theme::Light)), tr("Light theme"));
+    m_themeCombo->setItemText(m_themeCombo->findData(themeKey(Theme::Dark)), tr("Dark theme"));
+    m_themeCombo->setToolTip(tr("Color theme"));
+    m_languageCombo->setToolTip(tr("Language"));
+    updateElfLabel();
+    if (m_statusText)
+        m_status->setText(m_statusText());
+}
+
+void MainWindow::changeEvent(QEvent *event)
+{
+    if (event->type() == QEvent::LanguageChange)
+        retranslateUi(); // the child widgets receive the event too and retranslate themselves
+    QMainWindow::changeEvent(event);
+}
+
+void MainWindow::setStatus(std::function<QString()> text)
+{
+    m_statusText = std::move(text);
+    m_status->setText(m_statusText());
+}
+
+void MainWindow::updateElfLabel()
+{
+    if (!m_symbols) {
+        m_elfLabel->setText(tr("No ELF file selected"));
+        return;
+    }
+    const QString stamp = QFileInfo(m_symbols->path).lastModified().toString(QStringLiteral("dd.MM.yyyy HH:mm:ss"));
+    m_elfLabel->setText(QStringLiteral("%1   <span style='color:gray'>(%2)</span>")
+                            .arg(m_symbols->path.toHtmlEscaped(), tr("built: %1").arg(stamp).toHtmlEscaped()));
 }
 
 void MainWindow::updateControls()
@@ -144,6 +194,10 @@ void MainWindow::restoreSettings()
     m_themeCombo->setCurrentIndex(std::max(0, m_themeCombo->findData(themeKey(theme))));
     m_themeCombo->blockSignals(false);
     applyTheme(theme);
+
+    m_languageCombo->blockSignals(true);
+    m_languageCombo->setCurrentIndex(std::max(0, m_languageCombo->findData(currentUiLanguage())));
+    m_languageCombo->blockSignals(false);
 }
 
 void MainWindow::onThemeChosen(int index)
@@ -152,6 +206,13 @@ void MainWindow::onThemeChosen(int index)
     applyTheme(theme);
     m_settings.setValue(QStringLiteral("theme"), themeKey(theme));
     syncPlot(); // the series colors have a light and a dark step
+}
+
+void MainWindow::onLanguageChosen(int index)
+{
+    // Every widget is retranslated on the QEvent::LanguageChange that follows: no restart needed.
+    const QString code = setUiLanguage(m_languageCombo->itemData(index).toString());
+    m_settings.setValue(languageSettingsKey(), code);
 }
 
 void MainWindow::saveSettings()
@@ -170,7 +231,7 @@ void MainWindow::closeEvent(QCloseEvent *event)
 {
     if (isLogging()) {
         const auto answer = QMessageBox::question(this, QStringLiteral("RT Monitor"),
-                                                  QStringLiteral("Log devam ediyor. Durdurup çıkılsın mı?"));
+                                                  tr("A log is running. Stop it and quit?"));
         if (answer != QMessageBox::Yes) {
             event->ignore();
             return;
@@ -187,8 +248,8 @@ void MainWindow::chooseElf()
 {
     const QString start = m_symbols ? QFileInfo(m_symbols->path).absolutePath()
                                     : m_settings.value(QStringLiteral("elf_dir")).toString();
-    const QString path = QFileDialog::getOpenFileName(this, QStringLiteral("ELF dosyası seç"), start,
-                                                      QStringLiteral("ELF (*.elf *.axf *.out);;Tüm dosyalar (*)"));
+    const QString path = QFileDialog::getOpenFileName(this, tr("Choose an ELF file"), start,
+                                                      tr("ELF (*.elf *.axf *.out);;All files (*)"));
     if (path.isEmpty())
         return;
     m_settings.setValue(QStringLiteral("elf_dir"), QFileInfo(path).absolutePath());
@@ -208,7 +269,8 @@ void MainWindow::loadElf(const QString &path, const QStringList &restore)
     m_loading = true;
     m_pendingRestore = restore;
     updateControls();
-    m_status->setText(QStringLiteral("ELF okunuyor: %1 …").arg(QFileInfo(path).fileName()));
+    const QString name = QFileInfo(path).fileName();
+    setStatus([name] { return tr("Reading ELF: %1 …").arg(name); });
 
     m_loader = QThread::create([this, path] {
         std::shared_ptr<rtm::ElfSymbols> symbols;
@@ -231,7 +293,7 @@ void MainWindow::loadElf(const QString &path, const QStringList &restore)
 void MainWindow::onLoadProgress(int done, int total)
 {
     if (m_loading)
-        m_status->setText(QStringLiteral("ELF okunuyor… %1/%2 derleme birimi").arg(done).arg(total));
+        setStatus([done, total] { return tr("Reading ELF… %1/%2 compilation units").arg(done).arg(total); });
 }
 
 void MainWindow::onLoaded(std::shared_ptr<rtm::ElfSymbols> symbols, const QString &error)
@@ -239,16 +301,14 @@ void MainWindow::onLoaded(std::shared_ptr<rtm::ElfSymbols> symbols, const QStrin
     m_loading = false;
     if (!symbols) {
         updateControls();
-        m_status->setText(QStringLiteral("ELF okunamadı"));
-        QMessageBox::critical(this, QStringLiteral("ELF okunamadı"), error);
+        setStatus([] { return tr("Could not read the ELF"); });
+        QMessageBox::critical(this, tr("Could not read the ELF"), error);
         return;
     }
 
     m_symbols = std::move(symbols);
     m_settings.setValue(QStringLiteral("elf_path"), m_symbols->path);
-    const QString stamp = QFileInfo(m_symbols->path).lastModified().toString(QStringLiteral("dd.MM.yyyy HH:mm:ss"));
-    m_elfLabel->setText(QStringLiteral("%1   <span style='color:gray'>(derleme: %2)</span>")
-                            .arg(m_symbols->path.toHtmlEscaped(), stamp));
+    updateElfLabel();
 
     // Re-resolve watched variables: addresses may have moved after a rebuild.
     m_watched.clear();
@@ -271,10 +331,11 @@ void MainWindow::onLoaded(std::shared_ptr<rtm::ElfSymbols> symbols, const QStrin
     m_watchTable->setLeaves(m_watched);
     syncPlot();
     updateControls();
-    m_status->setText(QStringLiteral("%1 global/static değişken bulundu").arg(m_symbols->variables.size()));
+    const qsizetype count = qsizetype(m_symbols->variables.size());
+    setStatus([count] { return tr("Global/static variables found: %1").arg(count); });
     if (!missing.isEmpty())
-        QMessageBox::warning(this, QStringLiteral("Bazı değişkenler bulunamadı"),
-                             QStringLiteral("Yeni ELF içinde olmayan değişkenler listeden çıkarıldı:\n\n")
+        QMessageBox::warning(this, tr("Some variables were not found"),
+                             tr("Variables that are not in the new ELF were removed from the list:") + QStringLiteral("\n\n")
                                  + missing.mid(0, 30).join(QLatin1Char('\n')));
 }
 
@@ -300,7 +361,7 @@ void MainWindow::onVariableToggled(const rtm::VarNode &node, bool checked)
 {
     if (isLogging()) {
         m_varTree->setChecked(node.path, !checked);
-        statusBar()->showMessage(QStringLiteral("Log sırasında değişken listesi değiştirilemez. Önce logu durdurun."), 4000);
+        statusBar()->showMessage(tr("The variable list cannot change while logging. Stop the log first."), 4000);
         return;
     }
     if (checked) {
@@ -341,8 +402,7 @@ void MainWindow::onPlotToggled(const QString &path, bool plotted)
     // Allowed while logging: only the drawing changes, not what is logged.
     if (plotted && !m_plotted.contains(path)) {
         if (m_plotted.size() >= MAX_PLOT_SERIES) {
-            statusBar()->showMessage(QStringLiteral("Grafikte en fazla %1 değişken gösterilebilir. "
-                                                    "Önce birinin 'Grafik' kutusunu kaldırın.")
+            statusBar()->showMessage(tr("The plot shows at most %1 variables. Untick the 'Plot' box of one first.")
                                          .arg(MAX_PLOT_SERIES),
                                      6000);
         } else {
@@ -377,7 +437,7 @@ void MainWindow::toggleLogging()
     if (isLogging()) {
         m_sampler->stop(0); // the UI timer notices when it has finished
         m_logPanel->setStopping();
-        m_status->setText(QStringLiteral("Durduruluyor…"));
+        setStatus([] { return tr("Stopping…"); });
         return;
     }
     startLogging();
@@ -386,23 +446,22 @@ void MainWindow::toggleLogging()
 void MainWindow::startLogging()
 {
     if (!m_symbols) {
-        QMessageBox::information(this, QStringLiteral("RT Monitor"), QStringLiteral("Önce bir ELF dosyası açın."));
+        QMessageBox::information(this, QStringLiteral("RT Monitor"), tr("Open an ELF file first."));
         return;
     }
     if (m_watched.empty()) {
-        QMessageBox::information(this, QStringLiteral("RT Monitor"),
-                                 QStringLiteral("Loglamak için en az bir değişken işaretleyin."));
+        QMessageBox::information(this, QStringLiteral("RT Monitor"), tr("Tick at least one variable to log."));
         return;
     }
     const QString probeId = m_logPanel->probeId();
     if (probeId.isEmpty()) {
         QMessageBox::information(this, QStringLiteral("RT Monitor"),
-                                 QStringLiteral("Bağlı bir probe yok. Probe'u takıp 'Yenile'ye basın."));
+                                 tr("No probe is connected. Plug in the probe and press 'Refresh'."));
         return;
     }
     const QString folder = m_logPanel->logDir();
     if (!QDir().mkpath(folder)) {
-        QMessageBox::critical(this, QStringLiteral("Log klasörü"), QStringLiteral("Klasör oluşturulamadı:\n%1").arg(folder));
+        QMessageBox::critical(this, tr("Log folder"), tr("Could not create the folder:\n%1").arg(folder));
         return;
     }
     const QString csvPath = QDir(folder).filePath(
@@ -422,7 +481,7 @@ void MainWindow::startLogging()
     m_sampler->start();
     saveSettings();
     updateControls();
-    m_status->setText(QStringLiteral("Bağlanıyor…"));
+    setStatus([] { return tr("Connecting…"); });
 }
 
 void MainWindow::onUiTick()
@@ -442,29 +501,37 @@ void MainWindow::onUiTick()
 
     const QString name = QFileInfo(sampler->csvPath()).fileName();
     if (state == Sampler::State::Connecting) {
-        m_status->setText(QStringLiteral("Bağlanıyor…"));
+        setStatus([] { return tr("Connecting…"); });
     } else if (state == Sampler::State::Running) {
-        QString text = QStringLiteral("● Kaydediliyor  %1 örnek  ·  %2 Hz  ·  %3 okuma/örnek  ·  %4 hata  ·  %5")
-                           .arg(sampler->samples())
-                           .arg(QString::number(sampler->rateHz(), 'f', 1))
-                           .arg(sampler->blocks().size())
-                           .arg(sampler->readErrors())
-                           .arg(name);
-        if (sampler->readErrors())
-            text += QStringLiteral("  (son hata: %1)").arg(sampler->lastReadError());
-        m_status->setText(text);
+        const qint64 samples = sampler->samples();
+        const QString rate = QString::number(sampler->rateHz(), 'f', 1);
+        const qsizetype reads = qsizetype(sampler->blocks().size());
+        const qint64 errors = sampler->readErrors();
+        const QString lastError = errors ? sampler->lastReadError() : QString();
+        setStatus([=] {
+            QString text = tr("● Recording  %1 samples  ·  %2 Hz  ·  %3 reads/sample  ·  %4 errors  ·  %5")
+                               .arg(QString::number(samples), rate, QString::number(reads), QString::number(errors),
+                                    name);
+            if (errors)
+                text += QStringLiteral("  ") + tr("(last error: %1)").arg(lastError);
+            return text;
+        });
     } else {
         m_samplerHandled = true;
         updateControls();
         if (state == Sampler::State::Error) {
-            m_status->setText(QStringLiteral("Hata: %1").arg(sampler->error()));
-            QMessageBox::critical(this, QStringLiteral("Log durdu"), sampler->error());
+            const QString error = sampler->error();
+            setStatus([error] { return tr("Error: %1").arg(error); });
+            QMessageBox::critical(this, tr("Log stopped"), error);
         } else {
-            m_status->setText(QStringLiteral("Log tamamlandı: %1 örnek, %2 s, ort. %3 Hz  →  %4")
-                                  .arg(sampler->samples())
-                                  .arg(QString::number(sampler->elapsedS(), 'f', 1))
-                                  .arg(QString::number(sampler->rateHz(), 'f', 1))
-                                  .arg(sampler->csvPath()));
+            const qint64 samples = sampler->samples();
+            const QString elapsed = QString::number(sampler->elapsedS(), 'f', 1);
+            const QString rate = QString::number(sampler->rateHz(), 'f', 1);
+            const QString csv = sampler->csvPath();
+            setStatus([=] {
+                return tr("Log finished: %1 samples, %2 s, avg. %3 Hz  →  %4")
+                    .arg(QString::number(samples), elapsed, rate, csv);
+            });
         }
     }
 }

@@ -5,6 +5,7 @@
 #include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QEvent>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QLabel>
@@ -46,21 +47,14 @@ PlotPanel::PlotPanel(QWidget *parent) : QWidget(parent)
     m_view = new PlotView;
 
     m_windowCombo = new QComboBox;
-    const std::pair<const char *, double> windows[] = {{"1 s", 1},    {"2 s", 2},     {"5 s", 5},
-                                                       {"10 s", 10},  {"30 s", 30},   {"1 dk", 60},
-                                                       {"5 dk", 300}, {"Tümü", 0.0}};
-    for (const auto &[label, seconds] : windows)
-        m_windowCombo->addItem(QString::fromUtf8(label), QVariant(seconds));
+    m_windowCombo->setSizeAdjustPolicy(QComboBox::AdjustToContents);
+    for (double seconds : {1.0, 2.0, 5.0, 10.0, 30.0, 60.0, 300.0, 0.0}) // 0: all samples
+        m_windowCombo->addItem(QString(), QVariant(seconds));
     m_windowCombo->setCurrentIndex(m_windowCombo->findData(QVariant(10.0)));
-    m_windowCombo->setToolTip(QStringLiteral("Takip açıkken gösterilen zaman aralığı"));
-    m_followBox = new QCheckBox(QStringLiteral("Takip"));
-    m_followBox->setToolTip(QStringLiteral("Son örnekleri göster: log sırasında grafik kayar.\n"
-                                           "Yakınlaştırınca ya da kaydırınca kapanır."));
-    m_autoYBox = new QCheckBox(QStringLiteral("Oto Y"));
-    m_autoYBox->setToolTip(QStringLiteral("Y eksenini görünen değerlere göre ölçekle"));
-    m_resetButton = new QPushButton(QStringLiteral("Görünümü Sıfırla"));
-    m_resetButton->setToolTip(QStringLiteral("Takip ve Oto Y'yi yeniden açar"));
-    m_clearButton = new QPushButton(QStringLiteral("İmleçleri Kaldır"));
+    m_followBox = new QCheckBox;
+    m_autoYBox = new QCheckBox;
+    m_resetButton = new QPushButton;
+    m_clearButton = new QPushButton;
 
     connect(m_windowCombo, qOverload<int>(&QComboBox::currentIndexChanged), this, [this](int index) {
         m_view->setWindow(m_windowCombo->itemData(index).toDouble());
@@ -75,8 +69,6 @@ PlotPanel::PlotPanel(QWidget *parent) : QWidget(parent)
 
     // Cursor read-out: also the legend of the plot (color swatch + name)
     m_readout = new QTableWidget(0, ReadoutColumnCount);
-    m_readout->setHorizontalHeaderLabels(
-        {QStringLiteral("Değişken"), QStringLiteral("İmleç 1"), QStringLiteral("İmleç 2"), QStringLiteral("Δ (2 − 1)")});
     m_readout->setEditTriggers(QAbstractItemView::NoEditTriggers);
     m_readout->setSelectionBehavior(QAbstractItemView::SelectRows);
     m_readout->verticalHeader()->setVisible(false);
@@ -91,19 +83,16 @@ PlotPanel::PlotPanel(QWidget *parent) : QWidget(parent)
     }
     m_delta = new QLabel;
     m_delta->setTextInteractionFlags(Qt::TextSelectableByMouse);
-    auto *hint = new QLabel(QStringLiteral(
-        "Sol tık: İmleç 1  ·  Sağ tık: İmleç 2  ·  imleci sürükleyerek taşıyın\n"
-        "Tekerlek: zamanı yakınlaştır  ·  Ctrl+Tekerlek: Y'yi yakınlaştır\n"
-        "Orta tuş ya da Ctrl+sol tuş ile sürükle: kaydır"));
-    hint->setWordWrap(true);
-    hint->setForegroundRole(QPalette::PlaceholderText);
+    m_hint = new QLabel;
+    m_hint->setWordWrap(true);
+    m_hint->setForegroundRole(QPalette::PlaceholderText);
 
     auto *side = new QWidget;
     auto *sideLayout = new QVBoxLayout(side);
     sideLayout->setContentsMargins(0, 0, 0, 0);
     sideLayout->addWidget(m_readout, 1);
     sideLayout->addWidget(m_delta);
-    sideLayout->addWidget(hint);
+    sideLayout->addWidget(m_hint);
 
     m_split = new QSplitter(Qt::Horizontal);
     m_split->addWidget(m_view);
@@ -112,10 +101,12 @@ PlotPanel::PlotPanel(QWidget *parent) : QWidget(parent)
     m_split->setCollapsible(0, false);
     m_split->setSizes({800, 480});
 
+    m_title = new QLabel;
+    m_windowLabel = new QLabel;
     auto *bar = new QHBoxLayout;
-    bar->addWidget(new QLabel(QStringLiteral("<b>Grafik</b>")));
+    bar->addWidget(m_title);
     bar->addSpacing(12);
-    bar->addWidget(new QLabel(QStringLiteral("Pencere:")));
+    bar->addWidget(m_windowLabel);
     bar->addWidget(m_windowCombo);
     bar->addWidget(m_followBox);
     bar->addWidget(m_autoYBox);
@@ -130,8 +121,44 @@ PlotPanel::PlotPanel(QWidget *parent) : QWidget(parent)
     layout->addWidget(m_split, 1);
 
     m_view->setWindow(m_windowCombo->currentData().toDouble());
+    retranslateUi();
     syncControls();
+}
+
+void PlotPanel::changeEvent(QEvent *event)
+{
+    if (event->type() == QEvent::LanguageChange)
+        retranslateUi();
+    QWidget::changeEvent(event);
+}
+
+void PlotPanel::retranslateUi()
+{
+    for (int i = 0; i < m_windowCombo->count(); ++i) {
+        const double seconds = m_windowCombo->itemData(i).toDouble();
+        const QString label = seconds == 0  ? tr("All")
+            : seconds >= 60                 ? tr("%1 min").arg(seconds / 60)
+                                            : QStringLiteral("%1 s").arg(seconds);
+        m_windowCombo->setItemText(i, label);
+    }
+    m_windowCombo->setToolTip(tr("Time span shown while following"));
+    m_followBox->setText(tr("Follow"));
+    m_followBox->setToolTip(tr("Show the newest samples: the plot scrolls while logging.\n"
+                               "Turns off when you zoom or pan."));
+    m_autoYBox->setText(tr("Auto Y"));
+    m_autoYBox->setToolTip(tr("Scale the Y axis to the visible values"));
+    m_resetButton->setText(tr("Reset View"));
+    m_resetButton->setToolTip(tr("Turns Follow and Auto Y back on"));
+    m_clearButton->setText(tr("Clear Cursors"));
+    m_readout->setHorizontalHeaderLabels(
+        {tr("Variable"), tr("Cursor 1"), tr("Cursor 2"), QStringLiteral("Δ (2 − 1)")});
+    m_hint->setText(tr("Left click: Cursor 1  ·  Right click: Cursor 2  ·  drag a cursor to move it\n"
+                       "Wheel: zoom time  ·  Ctrl+Wheel: zoom Y\n"
+                       "Drag with the middle button or Ctrl+left button: pan"));
+    m_title->setText(QStringLiteral("<b>%1</b>").arg(tr("Plot").toHtmlEscaped()));
+    m_windowLabel->setText(tr("Window:"));
     refreshReadout();
+    m_view->update(); // its empty-state messages
 }
 
 void PlotPanel::reset(const std::vector<rtm::Leaf> &leaves)
@@ -247,7 +274,7 @@ void PlotPanel::refreshReadout()
     }
     const bool both = placed[0] && placed[1];
 
-    setCellText(m_readout, 0, RName, QStringLiteral("Zaman (s)"));
+    setCellText(m_readout, 0, RName, tr("Time (s)"));
     for (int k = 0; k < 2; ++k)
         setCellText(m_readout, 0, RCursor1 + k, placed[k] ? QString::number(history.time(index[k]), 'f', 6) : DASH);
     const double dt = both ? history.time(index[1]) - history.time(index[0]) : 0.0;
@@ -262,7 +289,7 @@ void PlotPanel::refreshReadout()
         name->setData(Qt::DecorationRole, plotSeriesColor(series[s].slot, dark));
         const int column = m_view->seriesColumn(s);
         if (column < 0) {
-            name->setToolTip(series[s].path + QStringLiteral("\nBu değişken son logda yok"));
+            name->setToolTip(series[s].path + QLatin1Char('\n') + tr("This variable is not in the last log"));
             for (int c = RCursor1; c < ReadoutColumnCount; ++c)
                 setCellText(m_readout, row, c, DASH);
             continue;
@@ -278,7 +305,7 @@ void PlotPanel::refreshReadout()
     }
 
     if (!both)
-        m_delta->setText(QStringLiteral("Δt için iki imleci de yerleştirin."));
+        m_delta->setText(tr("Place both cursors to measure Δt."));
     else if (dt == 0)
         m_delta->setText(QStringLiteral("Δt = 0"));
     else

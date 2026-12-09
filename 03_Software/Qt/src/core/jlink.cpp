@@ -2,6 +2,7 @@
 
 #include "core/error.h"
 
+#include <QCoreApplication>
 #include <QDir>
 #include <QFileInfo>
 #include <QSettings>
@@ -98,7 +99,8 @@ private:
             FreeLibrary(lib);
         }
         if (m_error.isEmpty())
-            m_error = QStringLiteral("JLink_x64.dll bulunamadı (SEGGER J-Link Software kurulu değil)");
+            m_error = QCoreApplication::translate("Probe", "JLink_x64.dll not found (SEGGER J-Link Software is not "
+                                                           "installed)");
     }
 
     template <typename T>
@@ -106,7 +108,7 @@ private:
     {
         fn = reinterpret_cast<T>(reinterpret_cast<void *>(GetProcAddress(lib, name)));
         if (!fn)
-            m_error = QStringLiteral("J-Link DLL'inde %1 yok (eski sürüm?)").arg(QLatin1String(name));
+            m_error = QCoreApplication::translate("Probe", "The J-Link DLL has no %1 (old version?)").arg(QLatin1String(name));
         return fn != nullptr;
     }
 
@@ -208,12 +210,14 @@ void JLinkProbe::open()
 {
     JLinkDll &d = dll();
     if (!d.ok())
-        throw ProbeError(QStringLiteral("J-Link kullanılamıyor: %1.").arg(d.error()));
+        throw ProbeError(QCoreApplication::translate("Probe", "J-Link is not available: %1.").arg(d.error()));
     if (d.selectByUsbSn(m_serial) < 0)
-        throw ProbeError(QStringLiteral("J-Link bulunamadı (%1). Bağlı mı, başka bir program kullanıyor mu?").arg(m_serial));
+        throw ProbeError(QCoreApplication::translate("Probe", "J-Link not found (%1). Is it connected, or in use by "
+                                                              "another program?")
+                             .arg(m_serial));
     takeLastError();
     if (const char *err = d.openEx(onJLinkLog, onJLinkError))
-        throw ProbeError(QStringLiteral("J-Link açılamadı: %1").arg(QString::fromLocal8Bit(err)));
+        throw ProbeError(QCoreApplication::translate("Probe", "Could not open the J-Link: %1").arg(QString::fromLocal8Bit(err)));
     m_open = true;
     try {
         QString device = m_device.trimmed();
@@ -222,13 +226,15 @@ void JLinkProbe::open()
         char error[256] = {};
         d.execCommand(QStringLiteral("Device = %1").arg(device).toLatin1().constData(), error, sizeof(error));
         if (error[0])
-            throw ProbeError(QStringLiteral("J-Link cihaz adı kabul edilmedi (%1): %2").arg(device, QString::fromLocal8Bit(error)));
+            throw ProbeError(QCoreApplication::translate("Probe", "The J-Link did not accept the device name (%1): %2")
+                                 .arg(device, QString::fromLocal8Bit(error)));
         d.tifSelect(TIF_SWD);
         d.setSpeed(quint32(std::max(m_frequencyHz / 1000, 1)));
         if (d.connect() < 0) {
             const QString detail = takeLastError();
-            throw ProbeError(QStringLiteral("J-Link hedef MCU'ya bağlanamadı%1. Kabloyu, hedefin beslemesini ve "
-                                            "'Hedef' alanındaki cihaz adını kontrol edin.")
+            throw ProbeError(QCoreApplication::translate("Probe", "The J-Link could not connect to the target MCU%1. "
+                                                                  "Check the cable, the target's power supply and the "
+                                                                  "device name in the 'Target' field.")
                                  .arg(detail.isEmpty() ? QString() : QStringLiteral(" (%1)").arg(detail)));
         }
     } catch (...) {
@@ -240,11 +246,11 @@ void JLinkProbe::open()
 QByteArray JLinkProbe::read(quint64 address, quint32 size)
 {
     if (address > 0xFFFFFFFFull)
-        throw ProbeError(QStringLiteral("Adres 32 bit dışında."));
+        throw ProbeError(QCoreApplication::translate("Probe", "The address is outside 32 bits."));
     QByteArray buf(int(size), 0);
     if (dll().readMemEx(quint32(address), size, buf.data(), 0) < 0) {
         const QString detail = takeLastError();
-        throw ProbeError(QStringLiteral("0x%1 adresi okunamadı%2.")
+        throw ProbeError(QCoreApplication::translate("Probe", "Could not read address 0x%1%2.")
                              .arg(QString::number(address, 16).toUpper().rightJustified(8, QLatin1Char('0')),
                                   detail.isEmpty() ? QString() : QStringLiteral(" (%1)").arg(detail)));
     }

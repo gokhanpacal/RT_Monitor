@@ -6,13 +6,14 @@
 
 <br>
 
-![Version](https://img.shields.io/badge/version-v0.2.0-8B5CF6?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-v0.3.0-8B5CF6?style=for-the-badge)
 ![Windows](https://img.shields.io/badge/Windows-10%2B-0078D6?style=for-the-badge&logo=windows&logoColor=white)
 ![Qt](https://img.shields.io/badge/Qt-6-41CD52?style=for-the-badge&logo=qt&logoColor=white)
 ![C++17](https://img.shields.io/badge/C%2B%2B-17-00599C?style=for-the-badge&logo=cplusplus&logoColor=white)
 <br>
 ![Probes](https://img.shields.io/badge/probes-ST--Link%20%C2%B7%20J--Link%20%C2%B7%20CMSIS--DAP-F59E0B?style=for-the-badge)
-![Install](https://img.shields.io/badge/install-not%20required-22C55E?style=for-the-badge)
+![Languages](https://img.shields.io/badge/languages-11-0EA5E9?style=for-the-badge)
+![Setup](https://img.shields.io/badge/setup-or%20portable%20zip-22C55E?style=for-the-badge)
 
 ### No breakpoints. No `printf`. No reset.
 
@@ -108,7 +109,7 @@ the selected variables, the theme and all settings come back the next time you s
 <td valign="top">
 
 ### 🧰 Small things that matter
-🌗 Light and dark theme &nbsp;·&nbsp; 🧪 try it without hardware with `--sim` &nbsp;·&nbsp;
+🌍 11 interface languages &nbsp;·&nbsp; 🌗 Light and dark theme &nbsp;·&nbsp; 🧪 try it without hardware with `--sim` &nbsp;·&nbsp;
 🩺 a probe and driver report in one command with `--diag` &nbsp;·&nbsp; 🖱️ drag an `.elf` onto the exe to open it
 
 </td>
@@ -117,17 +118,20 @@ the selected variables, the theme and all settings come back the next time you s
 
 ## 🚀 Your first plot in 30 seconds
 
-> [!NOTE]
-> The v0.2.0 interface is in Turkish. Below, each control is named in English with its Turkish label in brackets, for example **Start Logging** (*Logu Başlat*).
+1. **⬇️ Download** from the [latest release](https://github.com/gokhanpacal/RT_Monitor/releases/latest):
+   - `RT_Monitor_v0.3.0_setup.exe` installs RT Monitor with Start menu shortcuts and an uninstaller, for all users or only for you.
+   - `RT_Monitor_v0.3.0_win64.zip` is the portable version: extract it and run `RT_Monitor.exe`, keeping the Qt DLLs and subfolders next to it.
 
-1. **⬇️ Download** `RT_Monitor_v0.2.0_win64.zip` from the [latest release](https://github.com/gokhanpacal/RT_Monitor/releases/latest) and extract it.
-   There is no installer: run `RT_Monitor.exe` from the extracted folder and keep the Qt DLLs and subfolders next to it.
-   The exe is not signed, so Windows may show a SmartScreen warning the first time: click **More info → Run anyway**.
+   The files are not signed, so Windows may show a SmartScreen warning the first time: click **More info → Run anyway**.
 2. **🔨 Build your firmware with `-g`.** The Debug configuration of STM32CubeIDE already does.
-3. **📂 Open ELF…** (*ELF Aç…*) and pick `Debug/<project>.elf`.
+3. **📂 Open ELF…** and pick `Debug/<project>.elf`.
 4. **☑️ Tick your variables.** Type in the search box, tick the box or double-click the row.
 5. **🔌 Choose the probe** and set the period (10 ms by default, about 100 Hz).
-6. **▶ Start Logging** (*Logu Başlat*). That's it. 🎉
+6. **▶ Start Logging**. That's it. 🎉
+
+> [!NOTE]
+> The interface starts in English. Pick another language from the box at the top right: Deutsch, Español, Français, Italiano,
+> Português (Brasil), Türkçe, Русский, 简体中文, 日本語 or 한국어. It switches at once, no restart needed.
 
 > [!TIP]
 > No board at hand? `RT_Monitor.exe --sim` adds a simulated probe that returns the initial values stored in the ELF,
@@ -147,7 +151,7 @@ the selected variables, the theme and all settings come back the next time you s
 
 ## 📈 Plot and cursors
 
-The **Plot** (*Grafik*) column of the table on the right picks which variables are drawn, and you can change it while logging.
+The **Plot** column of the table on the right picks which variables are drawn, and you can change it while logging.
 The plot shows every sample written to the CSV, on the same time axis as the CSV.
 
 | Mouse | What it does |
@@ -160,7 +164,7 @@ The plot shows every sample written to the CSV, on the same time axis as the CSV
 | Hover over the plot | 🔎 Shows the time and values of the nearest sample |
 
 Cursors snap to the nearest sample. The cursor table shows enums by name and pointers in hex, with **Δt** and
-**1/Δt** underneath. **Window** (*Pencere*, 1 s … 5 min or all), **Follow** (*Takip*) and **Auto Y** (*Oto Y*) set the view.
+**1/Δt** underneath. **Window** (1 s … 5 min or all), **Follow** and **Auto Y** set the view.
 The plot keeps about 10 million values in memory. In longer logs the oldest samples drop off the plot, but **the CSV is always complete.**
 
 ## 🧪 Demo: NUCLEO-G431KB + potentiometer
@@ -238,7 +242,7 @@ variables (listed as `function::variable`) are shown.
   ```
 - **The probe is listed but will not connect:** close any program that holds it, such as an STM32CubeIDE debug session or STM32CubeProgrammer.
 - **Reads stop when the MCU sleeps (WFI / STOP):** enable `HAL_DBGMCU_EnableDBGSleepMode()` and its siblings in the firmware.
-- **J-Link will not connect:** type the chip name into **Target** (*Hedef*), for example `STM32F407VG`. Only J-Link uses this field.
+- **J-Link will not connect:** type the chip name into **Target**, for example `STM32F407VG`. Only J-Link uses this field.
 - **Logging stopped by itself:** logging stops after 20 read errors in a row. Check the cable and the board's power.
 - **The rate is lower than expected:** the reachable rate depends on the probe and on how the selected variables are spread in memory. The status bar shows the real rate.
 
@@ -256,7 +260,7 @@ RT_Monitor/
 │   └── stm32_workspace/
 │       └── ADC_G431KBT6/      Demo firmware (NUCLEO-G431KB + pot)
 └── 04_Release/
-    ├── Qt/RT_Monitor_v0.2.0/  ⬅️ Ready-to-run exe, start here
+    ├── Qt/RT_Monitor_v0.3.0/  ⬅️ Ready-to-run exe, start here
     └── PyQt/RT_Monitor_v0.1.0/
 ```
 
@@ -264,10 +268,10 @@ RT_Monitor/
 
 | | **Qt / C++** ⭐ | PyQt / Python |
 |---|:---:|:---:|
-| Latest release | **v0.2.0** | v0.1.0 |
+| Latest release | **v0.3.0** | v0.1.0 |
 | Live plot and cursors | ✅ | ➖ |
 | Probe access | Built-in drivers (WinUSB, HID, J-Link DLL) | pyOCD |
-| Release folder size | **≈ 27 MB** | ≈ 111 MB |
+| Release folder size | **≈ 28 MB** | ≈ 111 MB |
 | CSV format | same | same |
 | Details (in Turkish) | [03_Software/Qt](03_Software/Qt/README.md) | [03_Software/PyQt](03_Software/PyQt/README.md) |
 
@@ -281,16 +285,18 @@ cd 03_Software\Qt
 ```
 
 The script builds in Release mode, runs the tests (`test_core`, `test_ui`), collects the Qt DLLs with `windeployqt`
-and creates the `04_Release\Qt\RT_Monitor_v<version>` folder, plus `RT_Monitor_v<version>_win64.zip` next to it
-for the GitHub Release. For paths, parameters and tests, see
+and creates the `04_Release\Qt\RT_Monitor_v<version>` folder. Next to it go `RT_Monitor_v<version>_win64.zip` and,
+when [Inno Setup 6](https://jrsoftware.org/isinfo.php) is installed, the `RT_Monitor_v<version>_setup.exe` installer,
+both for the GitHub Release. For paths, parameters and tests, see
 [03_Software/Qt/README.md](03_Software/Qt/README.md) (in Turkish).
 
 ## 📜 Releases
 
-Ready-to-run zips are on the [Releases page](https://github.com/gokhanpacal/RT_Monitor/releases/latest).
+The installers and ready-to-run zips are on the [Releases page](https://github.com/gokhanpacal/RT_Monitor/releases/latest).
 
 | Version | Highlights |
 |---|---|
+| **Qt v0.3.0** | 🌍 11 interface languages, switched live · 📦 Windows installer · 🎨 app icon and version info |
 | **Qt v0.2.0** | 📈 Live plot (up to 8 variables), follow / auto Y / zoom, two measurement cursors (Δ, Δt, 1/Δt), nearest-sample readout on hover |
 | **Qt v0.1.0** | ⚙️ Ported to C++ / Qt 6: built-in ELF / DWARF reader, ST-Link, CMSIS-DAP and J-Link drivers |
 | **PyQt v0.1.0** | 🐣 First release: PySide6 interface, probe access through pyOCD, CSV logging |

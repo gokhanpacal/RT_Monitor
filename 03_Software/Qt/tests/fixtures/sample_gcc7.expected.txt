@@ -34,7 +34,7 @@ g_motor|g_motor|Motor_t|0x20000040|44|sample.c|-
     c|g_motor.flags.c|uint16_t : 10|0x2000005E|2|sample.c|2,,0,10,
     d|g_motor.flags.d|int16_t : 6|0x2000005F|1|sample.c|1,S,2,6,
     e|g_motor.flags.e|uint32_t : 1|0x20000060|1|sample.c|1,,0,1,
-  <anonim>|g_motor|union {...}|0x20000064|4|sample.c|-
+  <anonymous>|g_motor|union {...}|0x20000064|4|sample.c|-
     word|g_motor.word|uint32_t|0x20000064|4|sample.c|4,,0,0,
     bytes|g_motor.bytes|uint8_t[4]|0x20000064|4|sample.c|-
       [0]|g_motor.bytes[0]|uint8_t|0x20000064|1|sample.c|1,,0,0,

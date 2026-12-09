@@ -10,6 +10,7 @@
 #include <QSettings>
 #include <QStringList>
 
+#include <functional>
 #include <memory>
 #include <vector>
 
@@ -43,6 +44,8 @@ public:
     PlotPanel *plotPanel() const { return m_plotPanel; }
     QLabel *statusLabel() const { return m_status; }
     QComboBox *themeCombo() const { return m_themeCombo; }
+    QComboBox *languageCombo() const { return m_languageCombo; }
+    QPushButton *openButton() const { return m_btnOpen; }
     const rtm::Sampler *sampler() const { return m_sampler.get(); }
     const rtm::ElfSymbols *symbols() const { return m_symbols.get(); }
     QStringList watchedPaths() const;
@@ -54,9 +57,14 @@ public:
 
 protected:
     void closeEvent(QCloseEvent *event) override;
+    void changeEvent(QEvent *event) override;
 
 private:
     void buildUi(bool sim);
+    void retranslateUi();
+    // The status text is kept as a function so that a language change can rebuild it.
+    void setStatus(std::function<QString()> text);
+    void updateElfLabel();
     void updateControls();
     void restoreSettings();
     void saveSettings();
@@ -70,6 +78,7 @@ private:
     void syncPlot();
     void startLogging();
     void onThemeChosen(int index);
+    void onLanguageChosen(int index);
     void onUiTick();
     int watchedIndex(const QString &path) const;
 
@@ -89,6 +98,7 @@ private:
     QPushButton *m_btnReload = nullptr;
     QLabel *m_elfLabel = nullptr;
     QComboBox *m_themeCombo = nullptr;
+    QComboBox *m_languageCombo = nullptr;
     VariableTree *m_varTree = nullptr;
     WatchTable *m_watchTable = nullptr;
     QSplitter *m_splitter = nullptr;
@@ -96,5 +106,6 @@ private:
     PlotPanel *m_plotPanel = nullptr;
     LogPanel *m_logPanel = nullptr;
     QLabel *m_status = nullptr;
+    std::function<QString()> m_statusText;
     QTimer *m_uiTimer = nullptr;
 };

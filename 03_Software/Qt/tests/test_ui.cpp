@@ -1,8 +1,10 @@
 // UI test: the main window with the simulated probe, end to end (offscreen).
 // Set RTM_SCREENSHOT=<file.png> to save a picture of the window while logging,
-// RTM_SCREENSHOT_PLOT=<file.png> for the plot panel with synthetic signals and both cursors.
+// RTM_SCREENSHOT_PLOT=<file.png> for the plot panel with synthetic signals and both cursors,
+// RTM_SCREENSHOT_LANG=<folder> for the window in every UI language (<code>.png).
 
 #include "core/probe.h"
+#include "ui/language.h"
 #include "ui/log_panel.h"
 #include "ui/main_window.h"
 #include "ui/plot_panel.h"
@@ -14,6 +16,7 @@
 #include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QDialogButtonBox>
 #include <QDir>
 #include <QLabel>
 #include <QLineEdit>
@@ -37,6 +40,20 @@ QTreeWidgetItem *topItem(QTreeWidget *tree, const QString &name)
         if (tree->topLevelItem(i)->text(0) == name)
             return tree->topLevelItem(i);
     return nullptr;
+}
+
+void chooseLanguage(MainWindow &w, const QString &code)
+{
+    w.languageCombo()->setCurrentIndex(w.languageCombo()->findData(code));
+    QCOMPARE(currentUiLanguage(), code);
+    QApplication::processEvents(); // QEvent::LanguageChange is posted to the windows
+}
+
+// Text of a standard button: comes from Qt's own translation (qtbase_<code>.qm)
+QString cancelText()
+{
+    QDialogButtonBox box(QDialogButtonBox::Cancel);
+    return box.button(QDialogButtonBox::Cancel)->text().remove(QLatin1Char('&'));
 }
 } // namespace
 
@@ -108,7 +125,7 @@ private slots:
             QCOMPARE(w.watchTable()->valueText(1), QStringLiteral("MODE_FAULT (2)"));
             QCOMPARE(w.watchTable()->valueText(2), QStringLiteral("1.5"));
             QCOMPARE(w.watchTable()->valueText(3), QStringLiteral("-20"));
-            QTRY_VERIFY_WITH_TIMEOUT(w.statusLabel()->text().startsWith(QStringLiteral("● Kaydediliyor")), 2000);
+            QTRY_VERIFY_WITH_TIMEOUT(w.statusLabel()->text().startsWith(QStringLiteral("● Recording")), 2000);
 
             // Plot: new variables are drawn by default, the samples reach the plot
             PlotPanel *plot = w.plotPanel();
@@ -152,7 +169,7 @@ private slots:
                 QVERIFY(w.grab().save(darkShot));
 
             w.toggleLogging(); // stop
-            QTRY_VERIFY_WITH_TIMEOUT(w.statusLabel()->text().startsWith(QStringLiteral("Log tamamlandı")), 5000);
+            QTRY_VERIFY_WITH_TIMEOUT(w.statusLabel()->text().startsWith(QStringLiteral("Log finished")), 5000);
             QVERIFY(!w.isLogging());
             QVERIFY(w.logPanel()->startButton()->isEnabled());
             const QString csv = w.sampler()->csvPath();
@@ -179,7 +196,7 @@ private slots:
             w.watchTable()->table()->selectRow(1);
             QPushButton *remove = nullptr;
             for (QPushButton *b : w.watchTable()->findChildren<QPushButton *>())
-                if (b->text() == QStringLiteral("Seçileni Kaldır"))
+                if (b->text() == QStringLiteral("Remove Selected"))
                     remove = b;
             QVERIFY(remove);
             remove->click();
@@ -206,6 +223,76 @@ private slots:
         QVERIFY(w2.watchTable()->isPlotted(0));
         QVERIFY(!w2.watchTable()->isPlotted(2));
         QCOMPARE(w2.plotPanel()->view()->series().size(), 2);
+    }
+
+    void languageSwitch()
+    {
+        {
+            // Nothing saved yet: English, whatever the system language is
+            MainWindow w(true, ELF);
+            QTRY_VERIFY_WITH_TIMEOUT(!w.isLoading() && w.symbols(), 10000);
+            QCOMPARE(currentUiLanguage(), QStringLiteral("en"));
+            QCOMPARE(w.languageCombo()->currentData().toString(), QStringLiteral("en"));
+            QCOMPARE(w.languageCombo()->count(), uiLanguages().size());
+            QCOMPARE(w.languageCombo()->itemText(w.languageCombo()->findData(QStringLiteral("tr"))),
+                     QStringLiteral("Türkçe"));
+            QCOMPARE(w.languageCombo()->itemText(w.languageCombo()->findData(QStringLiteral("ja"))),
+                     QStringLiteral("日本語"));
+            QCOMPARE(w.openButton()->text(), QStringLiteral("Open ELF…"));
+            QCOMPARE(w.logPanel()->startButton()->text(), QStringLiteral("▶  Start Logging"));
+            QCOMPARE(cancelText(), QStringLiteral("Cancel"));
+
+            // Every language has its translation built in
+            const QString shots = qEnvironmentVariable("RTM_SCREENSHOT_LANG");
+            if (!shots.isEmpty()) {
+                w.resize(1250, 780);
+                w.show();
+            }
+            for (const UiLanguage &language : uiLanguages()) {
+                chooseLanguage(w, language.code);
+                if (language.code != defaultUiLanguage())
+                    QVERIFY2(w.openButton()->text() != QStringLiteral("Open ELF…"), qPrintable(language.code));
+                if (!shots.isEmpty()) {
+                    QTest::qWait(50); // the layouts follow the new text sizes
+                    QVERIFY(w.grab().save(QDir(shots).filePath(language.code + QStringLiteral(".png"))));
+                }
+            }
+
+            // Turkish: the texts of the earlier Turkish-only versions; switched live, no restart
+            chooseLanguage(w, QStringLiteral("tr"));
+            QCOMPARE(w.openButton()->text(), QStringLiteral("ELF Aç…"));
+            QCOMPARE(w.logPanel()->startButton()->text(), QStringLiteral("▶  Logu Başlat"));
+            QCOMPARE(w.logPanel()->title(), QStringLiteral("Bağlantı ve Log"));
+            QCOMPARE(w.logPanel()->csvCombo()->itemText(1), QStringLiteral("Excel TR  ( ;  ve  , )"));
+            QCOMPARE(w.watchTable()->table()->horizontalHeaderItem(0)->text(), QStringLiteral("Grafik"));
+            QCOMPARE(w.variableTree()->searchBox()->placeholderText(), QStringLiteral("Değişken ara…"));
+            QCOMPARE(w.themeCombo()->itemText(0), QStringLiteral("Beyaz tema"));
+            QCOMPARE(w.plotPanel()->windowCombo()->itemText(w.plotPanel()->windowCombo()->count() - 1),
+                     QStringLiteral("Tümü"));
+            QCOMPARE(w.plotPanel()->readout()->item(0, 0)->text(), QStringLiteral("Zaman (s)"));
+            QVERIFY2(w.statusLabel()->text().endsWith(QStringLiteral("global/static değişken bulundu")),
+                     qPrintable(w.statusLabel()->text()));
+            QCOMPARE(w.logPanel()->probeCombo()->itemText(w.logPanel()->probeCombo()->findData(rtm::SIM_ID)),
+                     QStringLiteral("Simülasyon (ELF başlangıç değerleri)"));
+            QCOMPARE(cancelText(), QStringLiteral("İptal"));
+
+            chooseLanguage(w, QStringLiteral("de"));
+            QCOMPARE(w.openButton()->text(), QStringLiteral("ELF öffnen…"));
+            QCOMPARE(w.logPanel()->startButton()->text(), QStringLiteral("▶  Aufzeichnung starten"));
+            QCOMPARE(cancelText(), QStringLiteral("Abbrechen"));
+            w.close();
+        }
+        // The choice survives a restart
+        setUiLanguage(QStringLiteral("en"));
+        MainWindow w2(true, ELF);
+        QCOMPARE(currentUiLanguage(), QStringLiteral("de"));
+        QCOMPARE(w2.languageCombo()->currentData().toString(), QStringLiteral("de"));
+        QCOMPARE(w2.openButton()->text(), QStringLiteral("ELF öffnen…"));
+        QTRY_VERIFY_WITH_TIMEOUT(!w2.isLoading() && w2.symbols(), 10000);
+        // Back to English for the tests that follow
+        chooseLanguage(w2, QStringLiteral("en"));
+        QCOMPARE(w2.openButton()->text(), QStringLiteral("Open ELF…"));
+        QCOMPARE(cancelText(), QStringLiteral("Cancel"));
     }
 
     void plotCursorsAndZoom()

@@ -9,6 +9,7 @@
 #include <QSet>
 #include <QWidget>
 
+class QLabel;
 class QLineEdit;
 class QTimer;
 class QTreeWidget;
@@ -32,12 +33,19 @@ public:
 signals:
     void toggled(const rtm::VarNode &node, bool checked);
 
+protected:
+    void changeEvent(QEvent *event) override;
+
 private:
+    void retranslateUi();
+    static QString notLoggableTip(const QString &path);
+    static QString moreText(qint64 total);
     QTreeWidgetItem *makeItem(const rtm::VarNode &node);
     void onItemExpanded(QTreeWidgetItem *item);
     void onItemChanged(QTreeWidgetItem *item, int column);
     void onItemDoubleClicked(QTreeWidgetItem *item, int column);
 
+    QLabel *m_title;
     QLineEdit *m_search;
     QTimer *m_searchTimer;
     QTreeWidget *m_tree;

@@ -8,7 +8,8 @@
 
 namespace rtm {
 
-// Base of the errors the core throws. The message is meant for the user (Turkish).
+// Base of the errors the core throws. The message is meant for the user, in the UI language
+// of the moment it was thrown (QCoreApplication::translate).
 class Error : public std::exception {
 public:
     explicit Error(QString message) : m_message(std::move(message)), m_utf8(m_message.toUtf8()) {}

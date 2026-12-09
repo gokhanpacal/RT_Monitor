@@ -2,6 +2,7 @@
 
 #include "core/error.h"
 
+#include <QCoreApplication>
 #include <QtEndian>
 
 #include <algorithm>
@@ -71,21 +72,21 @@ constexpr quint8 STATUS_OK = 0x80;
 QString statusText(quint8 status)
 {
     switch (status) {
-    case 0x81: return QStringLiteral("hata");
-    case 0x09: return QStringLiteral("hedef kimliği (IDCODE) okunamadı");
-    case 0x10: return QStringLiteral("AP bekleme (WAIT)");
-    case 0x11: return QStringLiteral("AP erişim hatası (FAULT)");
-    case 0x12: return QStringLiteral("AP hatası");
-    case 0x13: return QStringLiteral("AP parite hatası");
-    case 0x14: return QStringLiteral("DP bekleme (WAIT)");
-    case 0x15: return QStringLiteral("DP erişim hatası (FAULT)");
-    case 0x16: return QStringLiteral("DP hatası");
-    case 0x17: return QStringLiteral("DP parite hatası");
-    case 0x18: return QStringLiteral("AP yazma verisi hatası");
-    case 0x19: return QStringLiteral("AP yapışkan hata (sticky error)");
-    case 0x1A: return QStringLiteral("AP taşma hatası (sticky overrun)");
-    case 0x1D: return QStringLiteral("geçersiz AP");
-    default: return QStringLiteral("durum 0x%1").arg(status, 2, 16, QLatin1Char('0'));
+    case 0x81: return QCoreApplication::translate("Probe", "error");
+    case 0x09: return QCoreApplication::translate("Probe", "could not read the target ID (IDCODE)");
+    case 0x10: return QCoreApplication::translate("Probe", "AP wait (WAIT)");
+    case 0x11: return QCoreApplication::translate("Probe", "AP access error (FAULT)");
+    case 0x12: return QCoreApplication::translate("Probe", "AP error");
+    case 0x13: return QCoreApplication::translate("Probe", "AP parity error");
+    case 0x14: return QCoreApplication::translate("Probe", "DP wait (WAIT)");
+    case 0x15: return QCoreApplication::translate("Probe", "DP access error (FAULT)");
+    case 0x16: return QCoreApplication::translate("Probe", "DP error");
+    case 0x17: return QCoreApplication::translate("Probe", "DP parity error");
+    case 0x18: return QCoreApplication::translate("Probe", "AP write data error");
+    case 0x19: return QCoreApplication::translate("Probe", "AP sticky error");
+    case 0x1A: return QCoreApplication::translate("Probe", "AP sticky overrun");
+    case 0x1D: return QCoreApplication::translate("Probe", "invalid AP");
+    default: return QCoreApplication::translate("Probe", "status 0x%1").arg(status, 2, 16, QLatin1Char('0'));
     }
 }
 
@@ -108,10 +109,10 @@ std::vector<ProbeInfo> listStLinkProbes(const std::vector<usb::UsbDevice> &devic
             continue;
         QString description = QStringLiteral("%1 [%2]").arg(QLatin1String(findModel(d.pid)->name), d.serial);
         if (d.winusbPath.isEmpty()) {
-            description += QStringLiteral("  (sürücü yok)");
+            description += QStringLiteral("  ") + QCoreApplication::translate("Probe", "(no driver)");
             if (warnings)
-                *warnings << QStringLiteral("%1 için WinUSB sürücüsü bulunamadı. ST'nin ST-Link USB sürücüsünü "
-                                            "(STSW-LINK009) kurun.")
+                *warnings << QCoreApplication::translate("Probe", "No WinUSB driver found for %1. Install ST's ST-Link "
+                                                                  "USB driver (STSW-LINK009).")
                                  .arg(QLatin1String(findModel(d.pid)->name));
         }
         result.push_back({id, description});
@@ -145,7 +146,8 @@ QByteArray StLinkProbe::command(std::initializer_list<quint8> bytes, int respons
 void StLinkProbe::checkStatus(quint8 status, const char *what)
 {
     if (status != STATUS_OK)
-        throw ProbeError(QStringLiteral("ST-Link %1 başarısız: %2.").arg(QLatin1String(what), statusText(status)));
+        throw ProbeError(QCoreApplication::translate("Probe", "ST-Link %1 failed: %2.")
+                             .arg(QCoreApplication::translate("Probe", what), statusText(status)));
 }
 
 void StLinkProbe::readVersion()
@@ -163,11 +165,13 @@ void StLinkProbe::readVersion()
     }
     m_versionText = QStringLiteral("V%1J%2M%3").arg(m_hwVersion).arg(m_jtagVersion).arg(msc);
     if (m_jtagVersion == 0)
-        throw ProbeError(QStringLiteral("Bu ST-Link yazılımı (%1) SWD desteklemiyor. ST-Link firmware'ini "
-                                        "STM32CubeProgrammer ile güncelleyin.").arg(m_versionText));
+        throw ProbeError(QCoreApplication::translate("Probe", "This ST-Link firmware (%1) does not support SWD. "
+                                                              "Update the ST-Link firmware with STM32CubeProgrammer.")
+                             .arg(m_versionText));
     if (m_hwVersion < 3 && m_jtagVersion < 24)
-        throw ProbeError(QStringLiteral("ST-Link firmware'i çok eski (%1, en az J24 gerekli). "
-                                        "STM32CubeProgrammer ile güncelleyin.").arg(m_versionText));
+        throw ProbeError(QCoreApplication::translate("Probe", "The ST-Link firmware is too old (%1, J24 or newer is "
+                                                              "needed). Update it with STM32CubeProgrammer.")
+                             .arg(m_versionText));
 }
 
 void StLinkProbe::leaveCurrentMode()
@@ -186,7 +190,7 @@ void StLinkProbe::setFrequency()
     const int khz = std::max(m_frequencyHz / 1000, 1);
     if (m_hwVersion >= 3) {
         const QByteArray r = command({DEBUG_COMMAND, DEBUG_APIV3_GET_COM_FREQ, 0 /* SWD */}, 52);
-        checkStatus(quint8(r[0]), "hız listesi");
+        checkStatus(quint8(r[0]), QT_TRANSLATE_NOOP("Probe", "speed list"));
         const int count = std::min<int>(quint8(r[8]), 10);
         quint32 chosen = 0;
         quint32 slowest = 0;
@@ -207,7 +211,7 @@ void StLinkProbe::setFrequency()
         qToLittleEndian<quint32>(chosen, cmd + 4);
         char response[8] = {};
         transfer(cmd, response, 8);
-        checkStatus(quint8(response[0]), "hız ayarı");
+        checkStatus(quint8(response[0]), QT_TRANSLATE_NOOP("Probe", "speed setting"));
     } else if (m_jtagVersion >= 22) {
         int divisor = kV2Speeds[std::size(kV2Speeds) - 1].second;
         for (const auto &[speed, div] : kV2Speeds) {
@@ -219,7 +223,7 @@ void StLinkProbe::setFrequency()
         const QByteArray r = command({DEBUG_COMMAND, DEBUG_APIV2_SWD_SET_FREQ, quint8(divisor & 0xFF),
                                       quint8(divisor >> 8)},
                                      2);
-        checkStatus(quint8(r[0]), "hız ayarı");
+        checkStatus(quint8(r[0]), QT_TRANSLATE_NOOP("Probe", "speed setting"));
     }
 }
 
@@ -234,10 +238,10 @@ void StLinkProbe::open()
         }
     }
     if (!found)
-        throw ProbeError(QStringLiteral("ST-Link bulunamadı (%1). Bağlı mı?").arg(m_serial));
+        throw ProbeError(QCoreApplication::translate("Probe", "ST-Link not found (%1). Is it connected?").arg(m_serial));
     if (found->winusbPath.isEmpty())
-        throw ProbeError(QStringLiteral("ST-Link için WinUSB sürücüsü bulunamadı. ST'nin ST-Link USB sürücüsünü "
-                                        "(STSW-LINK009) kurun."));
+        throw ProbeError(QCoreApplication::translate("Probe", "No WinUSB driver found for the ST-Link. Install ST's "
+                                                              "ST-Link USB driver (STSW-LINK009)."));
 
     m_usb.open(found->winusbPath);
     try {
@@ -247,8 +251,9 @@ void StLinkProbe::open()
         setFrequency();
         const QByteArray r = command({DEBUG_COMMAND, DEBUG_APIV2_ENTER, DEBUG_ENTER_SWD_NO_RESET}, 2);
         if (quint8(r[0]) != STATUS_OK)
-            throw ProbeError(QStringLiteral("Hedef MCU'ya SWD ile bağlanılamadı (%1). Kabloyu, hedefin beslemesini "
-                                            "ve SWDIO/SWCLK/GND bağlantılarını kontrol edin.")
+            throw ProbeError(QCoreApplication::translate("Probe", "Could not connect to the target MCU over SWD (%1). "
+                                                                  "Check the cable, the target's power supply and "
+                                                                  "the SWDIO/SWCLK/GND connections.")
                                  .arg(statusText(quint8(r[0]))));
         m_inDebug = true;
         if (m_hwVersion >= 3 || m_jtagVersion >= 28)
@@ -270,7 +275,7 @@ void StLinkProbe::readWords(quint32 address, quint32 byteCount, char *out)
     const QByteArray status = command({DEBUG_COMMAND, DEBUG_APIV2_GETLASTRWSTATUS2}, 12);
     if (quint8(status[0]) != STATUS_OK) {
         const quint32 fault = qFromLittleEndian<quint32>(status.constData() + 4);
-        throw ProbeError(QStringLiteral("0x%1 adresi okunamadı: %2.")
+        throw ProbeError(QCoreApplication::translate("Probe", "Could not read address 0x%1: %2.")
                              .arg(QString::number(fault ? fault : address, 16).toUpper().rightJustified(8, QLatin1Char('0')),
                                   statusText(quint8(status[0]))));
     }
