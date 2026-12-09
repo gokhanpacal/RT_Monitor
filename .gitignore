@@ -4,3 +4,5 @@ __pycache__/
 *.csv
 build/
 dist/
+# Qt Creator per-user settings (local paths)
+*.user
