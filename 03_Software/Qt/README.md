@@ -68,7 +68,8 @@ versions stay in place; if you do not, the same folder is deleted and created ag
 The application icon is drawn from `resources\rt_monitor.svg`: `rt_monitor.ico` (16–256 px) is embedded in the exe,
 the window and taskbar icon comes from the `icon_*.png` files. If the icon changes, make these files again from the SVG.
 
-To develop with Qt Creator, just open `CMakeLists.txt`.
+In Qt Creator, open `CMakeLists.txt` and select the Qt 6.2 MinGW 64-bit kit.
+A Qt 5.15 kit alone will not work because CMake looks for `Qt6Config.cmake`.
 
 ## Running
 
