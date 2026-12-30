@@ -1,229 +1,228 @@
 # RT_Monitor (Qt / C++)
 
-RT_Monitor'ün C++ ve Qt 6 ile yazılmış sürümü. İşlevi `03_Software/PyQt` sürümüyle aynıdır:
-**.elf seç → değişkenleri işaretle → MCU çalışırken değerleri CSV'ye logla.**
+**🇬🇧 English** | [🇹🇷 Türkçe](README.tr.md)
 
-MCU durdurulmaz ve resetlenmez: probe "attach" modunda bağlanır ve RAM'i SWD üzerinden arka planda okur.
-Python, pyOCD ya da libusb gerekmez. ELF/DWARF okuyucu ve probe sürücüleri programın içindedir.
+The version of RT_Monitor written in C++ and Qt 6. It does the same job as the version in `03_Software/PyQt`:
+**choose an .elf → tick variables → log their values to a CSV while the MCU runs.**
 
-## Exe
+The MCU is not halted or reset: the probe connects in attach mode and reads RAM over SWD in the background.
+Python, pyOCD and libusb are not needed. The ELF/DWARF reader and the probe drivers are part of the program.
 
-Hazır sürüm [GitHub Releases](https://github.com/gokhanpacal/RT_Monitor/releases/latest) sayfasında iki biçimde durur:
+## The program
 
-- `RT_Monitor_v<sürüm>_setup.exe`: kurulum dosyası. Programı `Program Files\RT Monitor` altına kurar
-  (yönetici yetkisi yoksa yalnızca o kullanıcı için `%LOCALAPPDATA%\Programs` altına), Başlat menüsüne
-  **RT Monitor** ve **RT Monitor (simulator)** kısayollarını, isteğe bağlı olarak masaüstü kısayolunu ekler.
-  Program, Windows'un Uygulamalar listesinden kaldırılabilir. Yeni sürümün kurulum dosyası eskisinin üzerine kurar.
-- `RT_Monitor_v<sürüm>_win64.zip`: kurulumsuz sürüm. Zip'i açın ve içindeki `RT_Monitor.exe` dosyasını çalıştırın.
+Ready-made builds are on the [GitHub Releases](https://github.com/gokhanpacal/RT_Monitor/releases/latest) page in two forms:
 
-Zip'teki klasör repoda da vardır: `04_Release\Qt\RT_Monitor_v<sürüm>\RT_Monitor.exe`.
-Başka bir bilgisayara **`RT_Monitor_v<sürüm>` klasörünün tamamını** kopyalayın. Exe, yanındaki Qt
-DLL'lerine ve `platforms`, `styles`, `translations` gibi alt klasörlere ihtiyaç duyar.
+- `RT_Monitor_v<version>_setup.exe`: the installer. It installs the program in `Program Files\RT Monitor` (or, without
+  administrator rights, in `%LOCALAPPDATA%\Programs` for that user only) and adds the Start menu shortcuts
+  **RT Monitor** and **RT Monitor (simulator)** and, if you want, a desktop shortcut. The program can be removed from
+  the Apps list in Windows. The installer of a new version installs over the old one.
+- `RT_Monitor_v<version>_win64.zip`: the portable version. Extract it and run `RT_Monitor.exe`.
 
-Probe sürücüleri o bilgisayarda kurulu olmalıdır:
+The folder in the zip is also in the repository: `04_Release\Qt\RT_Monitor_v<version>\RT_Monitor.exe`.
+To use it on another computer, copy **the whole `RT_Monitor_v<version>` folder**. The exe needs the Qt DLLs next to it
+and the subfolders such as `platforms`, `styles` and `translations`.
 
-| Probe | Gereken |
+The probe drivers must be installed on that computer:
+
+| Probe | What it needs |
 |---|---|
-| ST-Link V2 / V2-1 / V3 | ST-Link USB sürücüsü (STSW-LINK009, CubeIDE ile de kurulur) |
-| CMSIS-DAP v2 (DAPLink, Pico debugprobe vb.) | Ek sürücü gerekmez (WinUSB kendiliğinden yüklenir) |
-| CMSIS-DAP v1 (HID) | Ek sürücü gerekmez |
-| J-Link | SEGGER J-Link yazılımı (program `JLink_x64.dll` dosyasını kullanır) |
+| ST-Link V2 / V2-1 / V3 | The ST-Link USB driver (STSW-LINK009, also installed with CubeIDE) |
+| CMSIS-DAP v2 (DAPLink, Pico debugprobe etc.) | No extra driver (WinUSB loads by itself) |
+| CMSIS-DAP v1 (HID) | No extra driver |
+| J-Link | The SEGGER J-Link software (the program uses `JLink_x64.dll`) |
 
-Probe görünmüyorsa şu komut bir tanı raporu yazar (USB aygıtları, sürücüler, J-Link DLL'i, bağlı probe'lar):
+If the probe is not listed, this command writes a diagnostic report (USB devices, drivers, the J-Link DLL, connected
+probes):
 
 ```powershell
-..\..\04_Release\Qt\RT_Monitor_v0.3.0\RT_Monitor.exe --diag rapor.txt
+..\..\04_Release\Qt\RT_Monitor_v0.3.0\RT_Monitor.exe --diag report.txt
 ```
 
-## Derleme
+## Building
 
-Gerekenler: Qt 6.2 MinGW 64-bit, Qt'nin MinGW 8.1 derleyicisi, CMake ve Ninja (hepsi Qt kurulumundan gelir).
-Varsayılan yollar `C:\Qt\6.2.0\mingw81_64` ve `C:\Qt\Tools\...` şeklindedir. Farklıysa betiğe parametre
-olarak verin (`-QtDir`, `-MinGWDir`, `-CMakeDir`, `-NinjaDir`, kurulum dosyası için `-InnoDir`).
+You need Qt 6.2 MinGW 64-bit, Qt's MinGW 8.1 compiler, CMake and Ninja (all come with the Qt installer).
+The default paths are `C:\Qt\6.2.0\mingw81_64` and `C:\Qt\Tools\...`. If yours are different, pass them to the script
+as parameters (`-QtDir`, `-MinGWDir`, `-CMakeDir`, `-NinjaDir`, and `-InnoDir` for the installer).
 
-Sürüm paketini üretmek için (bu klasörde):
+To make the release package (in this folder):
 
 ```powershell
 .\build_release.ps1
 ```
 
-Betik Release derlemesi yapar, testleri çalıştırır, `windeployqt` ile Qt DLL'lerini toplar, her arayüz dili için
-Qt'nin `qtbase_<dil>.qm` çevirisini `translations` klasörüne koyar ve `04_Release\Qt\RT_Monitor_v<sürüm>`
-klasörünü oluşturur. Yanına, GitHub Release'e yüklenecek iki dosyayı da koyar (ikisi de git'e eklenmez):
+The script builds in Release mode, runs the tests, collects the Qt DLLs with `windeployqt`, puts Qt's
+`qtbase_<language>.qm` translation for each interface language in the `translations` folder and creates the
+`04_Release\Qt\RT_Monitor_v<version>` folder. Next to it go the two files to upload to the GitHub Release (neither is
+added to git):
 
-- `RT_Monitor_v<sürüm>_win64.zip`: o klasörün zip'i.
-- `RT_Monitor_v<sürüm>_setup.exe`: `installer\rt_monitor.iss` betiğinden üretilen kurulum dosyası. Bunun için
-  [Inno Setup 6](https://jrsoftware.org/isinfo.php) gerekir (`winget install JRSoftware.InnoSetup`). Betik
-  `ISCC.exe`'yi kendisi bulur; başka bir yerdeyse klasörü `-InnoDir` ile verin. Inno Setup yoksa bu adım bir
-  uyarıyla atlanır.
+- `RT_Monitor_v<version>_win64.zip`: that folder as a zip.
+- `RT_Monitor_v<version>_setup.exe`: the installer, made from the `installer\rt_monitor.iss` script. This needs
+  [Inno Setup 6](https://jrsoftware.org/isinfo.php) (`winget install JRSoftware.InnoSetup`). The script finds
+  `ISCC.exe` by itself; if it is somewhere else, pass its folder with `-InnoDir`. Without Inno Setup this step is
+  skipped with a warning.
 
-Sürüm numarası `CMakeLists.txt` içindeki `project(RT_Monitor VERSION ...)` değeridir; exe'nin Özellikler >
-Ayrıntılar sekmesindeki sürüm ve kurulum dosyasının sürümü de buradan gelir. Bu değeri artırırsanız eski sürümler
-yerinde kalır, artırmazsanız aynı klasör silinip yeniden oluşturulur.
+The version number is the value of `project(RT_Monitor VERSION ...)` in `CMakeLists.txt`; the version on the
+Properties > Details tab of the exe and the version of the installer come from there too. If you increase it, older
+versions stay in place; if you do not, the same folder is deleted and created again.
 
-Uygulama ikonu `resources\rt_monitor.svg` dosyasından çizilmiştir: exe'ye `rt_monitor.ico` (16–256 px) gömülür,
-pencere ve görev çubuğu ikonu `icon_*.png` dosyalarından gelir. İkon değişirse bu dosyaları SVG'den yeniden üretin.
+The application icon is drawn from `resources\rt_monitor.svg`: `rt_monitor.ico` (16–256 px) is embedded in the exe,
+the window and taskbar icon comes from the `icon_*.png` files. If the icon changes, make these files again from the SVG.
 
-Qt Creator ile geliştirmek için `CMakeLists.txt` dosyasını açmanız yeterlidir.
+To develop with Qt Creator, just open `CMakeLists.txt`.
 
-## Çalıştırma
+## Running
 
 ```powershell
-RT_Monitor.exe [dosya.elf] [--sim] [--diag rapor.txt]
+RT_Monitor.exe [file.elf] [--sim] [--diag report.txt]
 ```
 
-- `dosya.elf`: açılışta bu ELF'i yükler (`.elf` dosyasını exe'nin üzerine sürüklemek de olur).
-- `--sim`: donanım olmadan denemek için listeye bir simülasyon probe'u ekler. Bu probe ELF içindeki
-  başlangıç değerlerini döndürür.
-- `--diag rapor.txt`: pencere açmadan tanı raporu yazar.
+- `file.elf`: loads this ELF at the start (dragging an `.elf` file onto the exe also works).
+- `--sim`: adds a simulated probe to the list, to try the program without hardware. It returns the initial values
+  stored in the ELF.
+- `--diag report.txt`: writes a diagnostic report without opening the window.
 
-## Kullanım
+## Using it
 
-Bu belgedeki düğme ve alan adları Türkçe arayüzdeki adlardır. Arayüz ilk açılışta İngilizcedir
-(**Open ELF…**, **Start Logging**, **Plot** ...); dili değiştirmek için [Dil](#dil) bölümüne bakın.
+1. Choose your firmware's `.elf` file with **Open ELF…** (in CubeIDE usually `Debug/<project>.elf`).
+   The project must be built with `-g` (debug information).
+2. Tick the variables you want to log in the tree on the left. You can expand structs, arrays and bitfields and pick
+   their members one by one. A double-click also ticks a variable.
+3. Choose the probe at the bottom (ST-Link, J-Link or CMSIS-DAP) and set the SWD speed, the period and the log folder.
+4. **Start Logging**. The table on the right shows the current values. Every start creates a new
+   `rtlog_YYYYMMDD_HHMMSS.csv` file.
+5. If you have rebuilt the firmware, press **Reload**. Your selection is kept and the addresses are updated.
 
-1. **ELF Aç…** ile firmware'in `.elf` dosyasını seçin (CubeIDE'de genelde `Debug/<proje>.elf`).
-   Proje `-g` (debug bilgisi) ile derlenmiş olmalı.
-2. Soldaki ağaçta loglamak istediğiniz değişkenleri işaretleyin. Struct, dizi ve bitfield'ları açıp
-   alt elemanlarını tek tek seçebilirsiniz. Çift tıklama da işaretler.
-3. Alttan probe'u seçin (ST-Link, J-Link veya CMSIS-DAP), SWD hızını, periyodu ve log klasörünü ayarlayın.
-4. **Logu Başlat**. Sağdaki tabloda anlık değerler görünür. Her başlatmada yeni bir
-   `rtlog_YYYYMMDD_HHMMSS.csv` dosyası oluşur.
-5. Firmware'i yeniden derlediyseniz **Yeniden Yükle**'ye basın. Seçimleriniz korunur, adresler güncellenir.
+## Plot and cursors
 
-## Grafik ve imleçler
+Variables whose box is ticked in the **Plot** column of the table on the right are drawn in the plot below. Newly added
+variables are ticked automatically. At most 8 variables are drawn at once; each gets a fixed color, shown in the table
+and the cursor table. You can change these boxes while logging (only the drawing changes, not the log). The plot shows
+every sample written to the CSV, and its time axis is the same as `time_s` in the CSV. After the log stops, the data
+stays in the plot; the next **Start Logging** clears it.
 
-Sağdaki tablonun **Grafik** sütunundaki kutusu işaretli değişkenler alttaki grafikte çizilir. Yeni eklenen
-değişkenler kendiliğinden işaretlenir. Aynı anda en fazla 8 değişken çizilir; her biri tabloda ve imleç
-tablosunda gösterilen sabit bir renk alır. Bu kutular log sırasında da değiştirilebilir (log içeriği değişmez,
-yalnızca çizim değişir). Grafik, CSV'ye yazılan örneklerin tamamını gösterir; zaman ekseni CSV'deki `time_s`
-ile aynıdır. Log durduktan sonra veriler grafikte kalır, bir sonraki **Logu Başlat** grafiği temizler.
+- **Window**: the time range shown while Follow is on (1 s … 5 min or all).
+- **Follow**: shows the latest samples, the plot scrolls while logging. Zooming or panning turns it off.
+- **Auto Y**: scales the Y axis to the visible values. Zooming Y with Ctrl+Wheel turns it off.
+- **Reset View**: turns Follow and Auto Y on again.
 
-- **Pencere**: Takip açıkken gösterilen zaman aralığı (1 s … 5 dk ya da Tümü).
-- **Takip**: son örnekleri gösterir, grafik log sırasında kayar. Yakınlaştırınca ya da kaydırınca kapanır.
-- **Oto Y**: Y eksenini görünen değerlere göre ölçekler. Ctrl+Tekerlek ile Y yakınlaştırılınca kapanır.
-- **Görünümü Sıfırla**: Takip ve Oto Y'yi yeniden açar.
+With the mouse:
 
-Fare ile:
-
-| İşlem | Sonuç |
+| Action | Result |
 |---|---|
-| Sol tık / sürükle | İmleç 1'i yerleştirir ya da taşır |
-| Sağ tık / sürükle | İmleç 2'yi yerleştirir ya da taşır |
-| Bir imlecin yakınına tıklayıp sürükleme | O imleci taşır |
-| Tekerlek | Zamanı farenin olduğu yerde yakınlaştırır / uzaklaştırır |
-| Ctrl+Tekerlek | Y eksenini yakınlaştırır / uzaklaştırır |
-| Orta tuş ya da Ctrl+sol tuş ile sürükleme | Grafiği kaydırır |
-| Grafiğin üzerinde gezinme | En yakın örneğin zamanını ve değerlerini gösterir |
+| Left click / drag | Places or moves cursor 1 |
+| Right click / drag | Places or moves cursor 2 |
+| Click near a cursor and drag | Moves that cursor |
+| Wheel | Zooms time in or out around the mouse pointer |
+| Ctrl+Wheel | Zooms the Y axis in or out |
+| Drag with the middle button or Ctrl+left button | Pans the plot |
+| Hover over the plot | Shows the time and values of the nearest sample |
 
-İmleçler en yakın örneğe oturur. Sağdaki imleç tablosu her çizilen değişkenin İmleç 1 ve İmleç 2'deki
-değerini ve farkını (Δ = 2 − 1) gösterir; enum'lar adıyla, pointer'lar onaltılık yazılır. Tablonun altında
-Δt ve 1/Δt (Hz) yazar. **İmleçleri Kaldır** iki imleci de siler.
+Cursors snap to the nearest sample. The cursor table on the right shows the value of each plotted variable at cursor 1
+and cursor 2 and their difference (Δ = 2 − 1); enums are shown by name and pointers in hex. Below the table are Δt and
+1/Δt (Hz). **Clear Cursors** removes both cursors.
 
-Grafik, bellekte yaklaşık 10 milyon değer tutar (değişken sayısına bölünür, örn. 10 değişkenle 1 milyon
-örnek). Daha uzun loglarda grafikten en eski örnekler düşer; CSV dosyası her zaman eksiksizdir.
+The plot keeps about 10 million values in memory (divided by the number of variables, for example 1 million samples with
+10 variables). In longer logs the oldest samples drop off the plot; the CSV file is always complete.
 
-Sağ üstten **Beyaz tema** ya da **Siyah tema** seçilebilir.
+Choose **Light theme** or **Dark theme** at the top right.
 
-Son açılan ELF, seçili değişkenler, tema, dil ve ayarlar bir sonraki açılışta geri yüklenir. Bu ayarlar
-PyQt sürümünün ayarlarından ayrı tutulur (`HKCU\Software\RT_Monitor\RT_Monitor_Qt`).
+The last ELF, the selected variables, the theme, the language and the settings are restored at the next start. They are
+kept apart from the settings of the PyQt version (`HKCU\Software\RT_Monitor\RT_Monitor_Qt`).
 
-## Dil
+## Language
 
-Arayüz dili sağ üstteki, tema kutusunun yanındaki dil kutusundan seçilir: English, Deutsch, Español,
-Français, Italiano, Português (Brasil), Türkçe, Русский, 简体中文, 日本語 ve 한국어. Her dil kendi adıyla
-listelenir, böylece hangi dil seçili olursa olsun bulunabilir.
+Choose the interface language in the box at the top right, next to the theme box: English, Deutsch, Español, Français,
+Italiano, Português (Brasil), Türkçe, Русский, 简体中文, 日本語 and 한국어. Each language is listed under its own name, so
+you can find it whichever language is selected.
 
-- İlk açılışta arayüz İngilizcedir; Windows'un dili dikkate alınmaz.
-- Seçim hemen uygulanır, programı yeniden başlatmak gerekmez. Seçilen dil ayarlarda (`language`) saklanır
-  ve bir sonraki açılışta geri yüklenir.
-- Qt'nin kendi metinleri de (onay pencerelerindeki Evet/Hayır/İptal düğmeleri, `--help`) seçilen dili izler.
-  Bunlar exe'nin yanındaki `translations` klasöründeki `qtbase_<dil>.qm` dosyalarından gelir.
-  `--diag` raporu da kayıtlı dilde yazılır.
-- Dil yalnızca ekrandaki metinleri değiştirir. CSV dosyası her dilde aynıdır: sütun adları, `time_s` sütunu,
-  `rtlog_YYYYMMDD_HHMMSS.csv` dosya adı, ayraçlar ve ondalık işaretleri değişmez. Yalnızca iki biçim
-  seçeneğinin adı çevrilir.
-- Probe'dan gelen hata mesajları, oluştukları andaki dilde kalır.
+- The interface starts in English; the language of Windows is not used.
+- The choice applies at once, without restarting the program. It is stored in the settings (`language`) and restored
+  at the next start.
+- Qt's own texts (the Yes/No/Cancel buttons in message boxes, `--help`) follow the chosen language too. They come from
+  the `qtbase_<language>.qm` files in the `translations` folder next to the exe. The `--diag` report is also written in
+  the stored language.
+- The language only changes the texts on the screen. The CSV file is the same in every language: the column names, the
+  `time_s` column, the `rtlog_YYYYMMDD_HHMMSS.csv` file name, the separators and the decimal marks do not change. Only the
+  names of the two format options are translated.
+- Error messages from the probe stay in the language that was active when they occurred.
 
-Koddaki metinler İngilizcedir. Çeviriler `translations/rt_monitor_<dil>.ts` dosyalarındadır (Qt Linguist ile
-düzenlenir) ve derlemede `.qm` olarak exe'nin içine gömülür. Koddaki bir metni değiştirdikten ya da yeni bir
-metin ekledikten sonra `.ts` dosyalarını şu komutla güncelleyin, ardından eksik çevirileri Qt Linguist'te
-tamamlayın:
+The texts in the code are in English. The translations are in the `translations/rt_monitor_<language>.ts` files (edit
+them with Qt Linguist) and are embedded in the exe as `.qm` when it is built. After changing or adding a text in the code,
+update the `.ts` files with this command, then complete the missing translations in Qt Linguist:
 
 ```powershell
 cmake --build build --target update_translations
 ```
 
-Yeni bir dil eklemek için `CMakeLists.txt` içindeki `RTM_TS_FILES` listesine `translations/rt_monitor_<kod>.ts`
-dosyasını, `src/ui/language.cpp` içindeki listeye de dil kodunu ve dilin kendi adını ekleyin, sonra yukarıdaki
-komutu çalıştırın.
+To add a language, add `translations/rt_monitor_<code>.ts` to the `RTM_TS_FILES` list in `CMakeLists.txt` and the language
+code and the language's own name to the list in `src/ui/language.cpp`, then run the command above.
 
-## CSV biçimi
+## CSV format
 
-İlk sütun `time_s` (logun başından itibaren geçen saniye). Diğer sütunlar değişken adlarıdır,
-örneğin `g_motor.pid.kp` veya `buf[3]`. Dosyalar PyQt sürümünün yazdığıyla aynı biçimdedir.
+The first column is `time_s` (seconds since the start of the log). The other columns are the variable names, for example
+`g_motor.pid.kp` or `buf[3]`. The files have the same format as those of the PyQt version.
 
-- **Standart**: `,` ayraç, `.` ondalık (Python, MATLAB ve diğer araçlar için)
-- **Excel TR**: `;` ayraç, `,` ondalık (Türkçe Excel'de çift tıklayınca doğru açılır)
+- **Standard**: `,` separator, `.` decimal mark (for Python, MATLAB and other tools)
+- **Excel TR**: `;` separator, `,` decimal mark (opens correctly in Turkish Excel with a double-click)
 
-## Notlar
+## Notes
 
-- Probe aynı anda tek bir programa bağlanabilir. Loglamadan önce CubeIDE debug oturumunu kapatın.
-- **Hedef** alanı yalnızca J-Link için kullanılır: çip adını yazın (ör. `STM32F407VG`). `cortex_m`
-  genel bir Cortex-M olarak bağlanır. ST-Link ve CMSIS-DAP bu alanı kullanmaz.
-- MCU uyku moduna giriyorsa (WFI/STOP), debug erişimi için firmware'de `HAL_DBGMCU_EnableDBGSleepMode()`
-  ve benzerleri açık olmalıdır.
-- Ulaşılabilecek örnekleme hızı probe'a ve seçilen değişkenlere bağlıdır. Birbirine yakın değişkenler
-  tek USB okumasında alınır. Gerçek hız durum çubuğunda gösterilir. Üst üste 20 okuma hatasında log durur.
-- Desteklenen tipler: 8/16/32/64-bit tamsayılar, float, double, bool, enum, pointer, bitfield
-  (struct, union ve dizilerin içindekiler dahil). Global, file-static ve fonksiyon içi `static`
-  değişkenler (`fonksiyon::değişken` olarak) listelenir. GCC (CubeIDE) ve Keil ARMCC ELF'leri okunur.
+- A probe can only be used by one program at a time. Close the CubeIDE debug session before logging.
+- The **Target** field is only used for J-Link: type the chip name (for example `STM32F407VG`). `cortex_m` connects as
+  a generic Cortex-M. ST-Link and CMSIS-DAP do not use this field.
+- If the MCU goes to sleep (WFI/STOP), the firmware must enable `HAL_DBGMCU_EnableDBGSleepMode()` and its siblings
+  to keep debug access.
+- The sample rate you can reach depends on the probe and the selected variables. Variables close to each other are
+  fetched in one USB read. The status bar shows the real rate. Logging stops after 20 read errors in a row.
+- Supported types: 8/16/32/64-bit integers, float, double, bool, enum, pointer and bitfield (also inside structs, unions
+  and arrays). Global, file-static and function-local `static` variables (as `function::variable`) are listed.
+  ELF files from GCC (CubeIDE) and Keil ARMCC can be read.
 
-## Test
+## Tests
 
-`build_release.ps1` testleri kendisi de çalıştırır. Elle çalıştırmak için (bu klasörde, derlemeden sonra):
+`build_release.ps1` also runs the tests. To run them by hand (in this folder, after building):
 
 ```powershell
 $env:QT_QPA_PLATFORM = "offscreen"; ctest --test-dir build --output-on-failure
 ```
 
-- `test_core`: ELF/DWARF okuyucu (PyQt sürümünün çıktısıyla birebir karşılaştırma), okuma planı,
-  CSV sayı biçimleri, örnekleyici, grafik geçmişi ve probe hata durumları.
-- `test_ui`: pencereyi ekransız açar, değişken seçer, simülasyon probe'u ile log alır, grafik seçimini
-  ve imleç okumalarını, yakınlaştırmayı ve fareyle imleç taşımayı dener, temayı değiştirir ve ayarların
-  geri yüklendiğini denetler. Ayrıca varsayılan dilin İngilizce olduğunu, her dile geçilebildiğini,
-  Türkçe ve Almanca etiketleri, Qt'nin kendi düğmelerini ve seçilen dilin yeniden açılışta geri geldiğini
-  denetler. `RTM_SCREENSHOT_LANG=<klasör>` verilirse pencerenin her dildeki görüntüsünü kaydeder.
+- `test_core`: the ELF/DWARF reader (compared one to one with the output of the PyQt version), the read plan, CSV number
+  formats, the sampler, the plot history and probe error cases.
+- `test_ui`: opens the window without a screen, selects variables, logs with the simulated probe, tries the plot
+  selection, cursor readouts, zooming and moving a cursor with the mouse, changes the theme and checks that the settings
+  are restored. It also checks that the default language is English, that every language can be selected, the Turkish and
+  German labels, Qt's own buttons and that the chosen language comes back after a restart.
+  With `RTM_SCREENSHOT_LANG=<folder>` it saves a picture of the window in every language.
 
-Testler `tests/fixtures/sample.c` dosyasından derlenmiş iki ELF kullanır (GCC 7 / DWARF 4 ve GCC 14 / DWARF 5).
-`*.expected.txt` dosyaları PyQt sürümünün bu ELF'lerden çıkardığı değişken listesidir.
-`elfdump` aracı bir ELF'in değişken listesini aynı biçimde yazar (`elfdump dosya.elf`).
+The tests use two ELF files built from `tests/fixtures/sample.c` (GCC 7 / DWARF 4 and GCC 14 / DWARF 5).
+The `*.expected.txt` files are the variable lists that the PyQt version reads from these ELF files.
+The `elfdump` tool writes the variable list of an ELF in the same format (`elfdump file.elf`).
 
-## Dosyalar
+## Files
 
-| Dosya | Görev |
+| File | Purpose |
 |---|---|
-| `src/core/` | **Arayüzsüz çekirdek** (yalnızca QtCore) |
-| `core/elf_file.*`, `core/dwarf.*` | ELF bölümleri ve DWARF 2–5 okuyucu |
-| `core/symbols.*` | Değişkenleri, tipleri ve adresleri çıkarır, değerleri çözer |
-| `core/probe.*` | Probe arayüzü, probe listesi, simülasyon probe'u |
-| `core/stlink.*`, `core/cmsis_dap.*`, `core/jlink.*` | Probe sürücüleri |
-| `core/win_usb.*` | USB aygıt arama ve WinUSB / HID erişimi |
-| `core/sampler.*` | Periyodik okuma, okumaları birleştirme ve CSV'ye yazma |
-| `core/history.*` | Grafik için bellekte tutulan örnekler |
-| `core/diagnostics.*` | `--diag` tanı raporu |
-| `src/ui/` | **Qt Widgets arayüzü** |
-| `ui/main_window.*` | Ana pencere, çekirdek ile paneller arasındaki bağlantı |
-| `ui/variable_tree.*` | Sol panel: aranabilir değişken ağacı |
-| `ui/watch_table.*` | Sağ panel: loglanan değişkenler, anlık değerleri ve grafik seçimi |
-| `ui/plot_view.*` | Grafik çizimi, yakınlaştırma, imleçler (QPainter) |
-| `ui/plot_panel.*` | Alt panel: grafik, görünüm düğmeleri ve imleç tablosu |
-| `ui/log_panel.*` | Alt panel: probe, periyot, log klasörü, başlat/durdur |
-| `ui/theme.*` | Beyaz / siyah tema |
-| `ui/language.*` | Arayüz dilleri ve çevirilerin yüklenmesi |
-| `src/main.cpp` | Giriş noktası |
-| `translations/` | Çeviri dosyaları (`rt_monitor_<dil>.ts`) |
-| `resources/` | Uygulama ikonu (SVG kaynağı, `.ico`, PNG'ler) ve exe'nin Windows kaynakları (ikon, sürüm bilgisi) |
-| `installer/` | Inno Setup kurulum betiği (`rt_monitor.iss`) |
-| `tests/` | Testler, `elfdump` ve test ELF'leri |
-| `build_release.ps1` | Sürüm paketi üretimi (klasör, zip, kurulum dosyası) |
+| `src/core/` | **Core without a user interface** (QtCore only) |
+| `core/elf_file.*`, `core/dwarf.*` | ELF sections and the DWARF 2–5 reader |
+| `core/symbols.*` | Finds variables, types and addresses, decodes values |
+| `core/probe.*` | Probe interface, probe list, simulated probe |
+| `core/stlink.*`, `core/cmsis_dap.*`, `core/jlink.*` | Probe drivers |
+| `core/win_usb.*` | Finds USB devices, WinUSB / HID access |
+| `core/sampler.*` | Periodic reads, merging reads and writing the CSV |
+| `core/history.*` | Samples kept in memory for the plot |
+| `core/diagnostics.*` | The `--diag` report |
+| `src/ui/` | **Qt Widgets interface** |
+| `ui/main_window.*` | Main window, connects the core and the panels |
+| `ui/variable_tree.*` | Left panel: searchable variable tree |
+| `ui/watch_table.*` | Right panel: logged variables, their current values and the plot selection |
+| `ui/plot_view.*` | Plot drawing, zooming, cursors (QPainter) |
+| `ui/plot_panel.*` | Bottom panel: plot, view buttons and cursor table |
+| `ui/log_panel.*` | Bottom panel: probe, period, log folder, start/stop |
+| `ui/theme.*` | Light / dark theme |
+| `ui/language.*` | Interface languages and loading the translations |
+| `src/main.cpp` | Entry point |
+| `translations/` | Translation files (`rt_monitor_<language>.ts`) |
+| `resources/` | Application icon (SVG source, `.ico`, PNGs) and the exe's Windows resources (icon, version information) |
+| `installer/` | Inno Setup script (`rt_monitor.iss`) |
+| `tests/` | Tests, `elfdump` and the test ELF files |
+| `build_release.ps1` | Makes the release package (folder, zip, installer) |
