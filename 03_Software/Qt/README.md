@@ -69,7 +69,7 @@ The application icon is drawn from `resources\rt_monitor.svg`: `rt_monitor.ico` 
 the window and taskbar icon comes from the `icon_*.png` files. If the icon changes, make these files again from the SVG.
 
 In Qt Creator, open `CMakeLists.txt` and select the Qt 6.2 MinGW 64-bit kit.
-A Qt 5.15 kit alone will not work because CMake looks for `Qt6Config.cmake`.
+Qt 5.15 is not supported: without Qt 6, CMake stops with an error that mentions `Qt6Config.cmake`.
 
 ## Running
 
