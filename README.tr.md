@@ -302,6 +302,11 @@ Kurulum dosyaları ve çalışmaya hazır zip'ler [Releases sayfasında](https:/
 | **Qt v0.1.0** | ⚙️ C++ / Qt 6'ya geçiş: dahili ELF / DWARF okuyucu, ST-Link, CMSIS-DAP ve J-Link sürücüleri |
 | **PyQt v0.1.0** | 🐣 İlk sürüm: PySide6 arayüzü, pyOCD ile probe erişimi, CSV loglama |
 
+## ⚖️ Lisans
+
+RT Monitor [MIT lisansı](LICENSE) altındadır. Üçüncü taraf parçalar kendi lisanslarına tabidir: sürüm paketlerindeki
+Qt ve diğer kütüphaneler ile demo firmware'deki ST HAL ve CMSIS dosyaları.
+
 <div align="center">
 
 <br>

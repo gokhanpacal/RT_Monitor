@@ -301,6 +301,11 @@ The installers and ready-to-run zips are on the [Releases page](https://github.c
 | **Qt v0.1.0** | ⚙️ Ported to C++ / Qt 6: built-in ELF / DWARF reader, ST-Link, CMSIS-DAP and J-Link drivers |
 | **PyQt v0.1.0** | 🐣 First release: PySide6 interface, probe access through pyOCD, CSV logging |
 
+## ⚖️ License
+
+RT Monitor is under the [MIT license](LICENSE). Third-party parts keep their own licenses: Qt and the other libraries
+in the release packages, and ST's HAL and CMSIS files in the demo firmware.
+
 <div align="center">
 
 <br>
