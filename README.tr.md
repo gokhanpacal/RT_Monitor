@@ -274,7 +274,7 @@ RT_Monitor/
 | Probe erişimi | Dahili sürücüler (WinUSB, HID, J-Link DLL) | pyOCD |
 | Sürüm klasörü boyutu | **≈ 28 MB** | ≈ 111 MB |
 | CSV biçimi | aynı | aynı |
-| Ayrıntılar | [03_Software/Qt](03_Software/Qt/README.md) | [03_Software/PyQt](03_Software/PyQt/README.md) |
+| Ayrıntılar | [03_Software/Qt](03_Software/Qt/README.tr.md) | [03_Software/PyQt](03_Software/PyQt/README.md) |
 
 ## 🔧 Kaynaktan derleme
 
@@ -289,7 +289,7 @@ Betik Release derlemesi yapar, testleri (`test_core`, `test_ui`) çalıştırır
 toplar ve `04_Release\Qt\RT_Monitor_v<sürüm>` klasörünü üretir. Yanına GitHub Release için
 `RT_Monitor_v<sürüm>_win64.zip` dosyasını ve [Inno Setup 6](https://jrsoftware.org/isinfo.php) kuruluysa
 `RT_Monitor_v<sürüm>_setup.exe` kurulum dosyasını koyar. Yollar, parametreler ve testler için
-[03_Software/Qt/README.md](03_Software/Qt/README.md) dosyasına bakın.
+[03_Software/Qt/README.tr.md](03_Software/Qt/README.tr.md) dosyasına bakın.
 
 ## 📜 Sürümler
 

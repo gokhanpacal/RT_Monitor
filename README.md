@@ -273,7 +273,7 @@ RT_Monitor/
 | Probe access | Built-in drivers (WinUSB, HID, J-Link DLL) | pyOCD |
 | Release folder size | **≈ 28 MB** | ≈ 111 MB |
 | CSV format | same | same |
-| Details (in Turkish) | [03_Software/Qt](03_Software/Qt/README.md) | [03_Software/PyQt](03_Software/PyQt/README.md) |
+| Details | [03_Software/Qt](03_Software/Qt/README.md) | [03_Software/PyQt](03_Software/PyQt/README.md) (in Turkish) |
 
 ## 🔧 Building from source
 
@@ -288,7 +288,7 @@ The script builds in Release mode, runs the tests (`test_core`, `test_ui`), coll
 and creates the `04_Release\Qt\RT_Monitor_v<version>` folder. Next to it go `RT_Monitor_v<version>_win64.zip` and,
 when [Inno Setup 6](https://jrsoftware.org/isinfo.php) is installed, the `RT_Monitor_v<version>_setup.exe` installer,
 both for the GitHub Release. For paths, parameters and tests, see
-[03_Software/Qt/README.md](03_Software/Qt/README.md) (in Turkish).
+[03_Software/Qt/README.md](03_Software/Qt/README.md).
 
 ## 📜 Releases
 
